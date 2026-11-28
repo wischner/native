@@ -481,7 +481,8 @@ namespace
             };
             run([this, source] {
                 native::open_file_dialog dialog(*this);
-                dialog.set_initial_path(source);
+                dialog.set_initial_path(source).set_filters({
+                    {"Markdown", {"*.md;*.markdown"}}, {"Text", {"*.txt"}}});
                 dialog.create();
                 dialog.show();
                 return dialog.get_path() == source &&

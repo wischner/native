@@ -1,0 +1,150 @@
+--- a/lib/libxview/panel/p_txt.c
++++ b/lib/libxview/panel/p_txt.c
+@@ -5379,19 +5379,15 @@
+ #ifdef OW_I18N
+ 		if (dp->caret_position < (int)wslen(dp->value_wc) - 1)
+ 		    max_width -= dp->scroll_btn_width;
+-		for (i = dp->caret_position; x < max_width; i--)  {
++		for (i = MIN(dp->caret_position, full_len - 1); i >= 0 && x < max_width; i--)  {
+                     x += XwcTextEscapement(ip->value_fontset_id, 
+ 					&dp->value_wc[i], 1);
+                 }
+ #else
+ 		if (dp->caret_position < (int)strlen(dp->value) - 1)
+ 		    max_width -= dp->scroll_btn_width;
+-		for (i = dp->caret_position; x < max_width; i--)  {
+-		    if (x_font_info->per_char)  {
+-		        x += x_font_info->per_char[(u_char)dp->value[i] -
+-			    x_font_info->min_char_or_byte2].width;
+-		    } else
+-		        x += x_font_info->min_bounds.width;
++		for (i = MIN(dp->caret_position, full_len - 1); i >= 0 && x < max_width; i--)  {
++		    x += XTextWidth(x_font_info, &dp->value[i], 1);
+                 }
+ #endif /* OW_I18N */
+ 		dp->first_char = i + 2;
+@@ -5413,6 +5409,8 @@
+ 	 * string cannot be displayed, then recompute dp->last_char to
+ 	 * accomodate the right arrow scroll button.
+ 	 */
++	/* Resizing can leave no room between the two scroll buttons. */
++	dp->first_char = MAX(0, MIN(dp->first_char, full_len));
+ 	if (dp->first_char)
+ 	    max_caret -= dp->scroll_btn_width;
+ #ifdef OW_I18N
+@@ -5433,16 +5431,12 @@
+ 	     * Decrement dp->last_char until enough space has been made to
+ 	     * draw the right arrow scroll button.
+ 	     */
+-	    for (x = 0; x < dp->scroll_btn_width;)  {
++	    for (x = 0; x < dp->scroll_btn_width && dp->last_char >= dp->first_char;)  {
+ #ifdef OW_I18N
+                 x += XwcTextEscapement(ip->value_fontset_id, 
+ 				&dp->value_wc[dp->last_char--], 1);
+ #else
+-		if (x_font_info->per_char)  {
+-		    x += x_font_info->per_char[(u_char)dp->value[dp->last_char--]
+-			- x_font_info->min_char_or_byte2].width;
+-		} else
+-		    x += x_font_info->min_bounds.width;
++		x += XTextWidth(x_font_info, &dp->value[dp->last_char--], 1);
+ #endif /* OW_I18N */
+             }
+         /*
+@@ -5479,21 +5473,15 @@
+                * determine the char width between last char
+                * and the char that precedes caret.
+                */
++              cpos = MAX(0, MIN(cpos, full_len));
+               x=0;
+               while (cpos > dp->last_char+1)
+               {
+ #ifdef OW_I18N
+ 		x += XwcTextEscapement(ip->value_fontset_id, 
+-				&dp->value_wc[cpos], 1);
+-#else
+-                if (x_font_info->per_char)
+-                {
+-                  x +=
+-                    x_font_info->per_char[(u_char)dp->value[cpos]
+-                    - x_font_info->min_char_or_byte2].width;
+-                }
+-                else
+-                  x += x_font_info->min_bounds.width;
++				&dp->value_wc[cpos - 1], 1);
++#else
++                x += XTextWidth(x_font_info, &dp->value[cpos - 1], 1);
+ #endif /* OW_I18N */
+                 cpos--;
+               }
+@@ -5516,20 +5504,13 @@
+               {  
+                 if (!dp->first_char)
+                 {
+-                  for (y = 0; y < dp->scroll_btn_width;)
++                  for (y = 0; y < dp->scroll_btn_width && dp->first_char < full_len;)
+                   {
+ #ifdef OW_I18N
+ 		      y += XwcTextEscapement(ip->value_fontset_id, 
+ 				&dp->value_wc[dp->first_char], 1);
+ #else
+-                    if (x_font_info->per_char)
+-                    {
+-                      y +=
+-			x_font_info->per_char[(u_char)dp->value[dp->first_char]
+-                        - x_font_info->min_char_or_byte2].width;
+-                    }
+-                    else
+-                      y += x_font_info->min_bounds.width;
++                    y += XTextWidth(x_font_info, &dp->value[dp->first_char], 1);
+ #endif /* OW_I18N */
+                     dp->first_char++;
+                   }
+@@ -5542,19 +5523,13 @@
+                * sting we're going to view until the caret is
+                * is visible.
+                */
+-              while (x>0)
++              while (x>0 && dp->first_char < full_len)
+               {  
+ #ifdef OW_I18N
+ 		  x -= XwcTextEscapement(ip->value_fontset_id, 
+ 				&dp->value_wc[dp->first_char], 1);
+ #else
+-                if (x_font_info->per_char)
+-                {
+-                  x -=
+-		    x_font_info->per_char[(u_char)dp->value[dp->first_char]
+-                    - x_font_info->min_char_or_byte2].width;
+-                } else
+-                  x -= x_font_info->min_bounds.width;
++                x -= XTextWidth(x_font_info, &dp->value[dp->first_char], 1);
+ #endif /* OW_I18N */
+                 dp->first_char++;
+               }
+@@ -5583,22 +5558,16 @@
+ #ifdef OW_I18N
+               if (dp->last_char < (int)wslen(dp->value_wc) - 1)
+               {  
+-                for (x = 0; x < dp->scroll_btn_width;)
++                for (x = 0; x < dp->scroll_btn_width && dp->last_char >= dp->first_char;)
+                 {
+ 		  x += XwcTextEscapement(ip->value_fontset_id, 
+ 				&dp->value_wc[dp->last_char], 1);
+ #else
+               if (dp->last_char < (int)strlen(dp->value) - 1)
+               {  
+-                for (x = 0; x < dp->scroll_btn_width;)
++                for (x = 0; x < dp->scroll_btn_width && dp->last_char >= dp->first_char;)
+                 {
+-                  if (x_font_info->per_char)
+-                  {
+-                    x += x_font_info->per_char[(u_char)dp->value[dp->last_char]
+-                        - x_font_info->min_char_or_byte2].width;
+-                  }
+-                  else
+-                    x += x_font_info->min_bounds.width;
++                  x += XTextWidth(x_font_info, &dp->value[dp->last_char], 1);
+ #endif /* OW_I18N */
+                   dp->last_char--;
+                 }

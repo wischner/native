@@ -24,8 +24,4 @@ namespace mac
     // Return a selected URL as a UTF-8 filesystem path.
     std::filesystem::path path_from_url(NSURL *url);
 
-    // Append an extension when a selected filename has no suffix.
-    std::filesystem::path add_default_extension(
-        const std::filesystem::path &path,
-        const std::string &extension);
 } // namespace mac

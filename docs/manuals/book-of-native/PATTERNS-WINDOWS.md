@@ -407,7 +407,14 @@ dialog.show();
 `get_path()` returns the first selected path and is convenient for the common
 single-file case. `get_paths()` preserves chooser order. A cancelled dialog
 has no selected paths. Paths use `std::filesystem::path`; `file_filter`
-patterns remain text in familiar forms such as `*.png` and `*.txt`.
+patterns remain text in familiar forms such as `*.png` and `*.txt`. Shared
+setters normalize `*.txt;*.md` into separate alternatives and treat `*.*` as
+all files. Windows/GTK/Mac retain named filter choices; single-mask adapters
+combine every group. AppKit uses a native popup and a filename delegate for
+non-extension wildcards. Motif searches into its native file list; the pinned
+WINGs SDK applies the supplied alternatives while retaining native navigation.
+The [file-dialog audit](../../uat/runs/2026-11-28-file-dialogs.md) records exact
+backend behavior and test scope.
 
 A save dialog adds the filename-specific options:
 
@@ -426,6 +433,12 @@ dialog.on_modal_close.connect([&](native::dialog_result result) {
 dialog.create();
 dialog.show();
 ```
+
+Adapters that append a suffix after native selection use
+`detail::complete_file_save()` to confirm replacement at the final path. It
+retains a lifetime guard around the nested native confirmation; a declined
+replacement completes as cancellation. Backends that complete names before
+their native confirmation retain that path.
 
 Use the close signal instead of assuming completion occurs before or after
 `show()` returns. Windows, GEM, WINGs, and Linux desktop chooser processes are

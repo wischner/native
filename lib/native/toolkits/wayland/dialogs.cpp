@@ -126,6 +126,7 @@ namespace
             gtk_file_dialog_set_initial_name(dialog, name.c_str());
         auto *filters = g_list_store_new(GTK_TYPE_FILE_FILTER);
         for (const auto &filter : owner.get_filters()) {
+            if (action == GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER) break;
             auto *native_filter = gtk_file_filter_new();
             gtk_file_filter_set_name(native_filter,
                                      filter.name.c_str());

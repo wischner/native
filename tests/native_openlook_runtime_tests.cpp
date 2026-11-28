@@ -22,6 +22,7 @@
 extern "C" void rl_initwithrect(Rect *, Rectlist *);
 extern "C" void rl_free(Rectlist *);
 
+void check_openlook_file_dialogs(native::app_wnd &owner);
 void check_openlook_controls(native::app_wnd &owner);
 void check_openlook_canvas_scrollbars(native::app_wnd &owner);
 void check_openlook_desktop(native::app_wnd &owner);
@@ -459,6 +460,7 @@ namespace
 }
 
 int program(int argc, char **argv) {
+    const bool files_only = argc > 1 && std::string(argv[1]) == "--file-dialogs";
     const bool selection_only = argc > 1 && std::string(argv[1]) == "--selection-only";
     const bool split_only = argc > 1 && std::string(argv[1]) == "--split-layout";
     const bool desktop_only = argc > 1 && std::string(argv[1]) == "--desktop-controls";
@@ -472,11 +474,13 @@ int program(int argc, char **argv) {
         return true;
     });
     root.on_wnd_create.connect([&root, split_only, desktop_only, selection_only,
-                                canvas_only] {
+                                canvas_only, files_only] {
         native::app::post([&root, split_only, desktop_only, selection_only,
-                           canvas_only] {
+                           canvas_only, files_only] {
             try {
-                if (selection_only)
+                if (files_only)
+                    check_openlook_file_dialogs(root);
+                else if (selection_only)
                     check_selection_only_tabs(root);
                 else if (desktop_only)
                     check_openlook_desktop(root);

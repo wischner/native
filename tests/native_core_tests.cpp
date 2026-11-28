@@ -7,6 +7,7 @@
 // Copyright (C) 2026 Tomaz Stih
 //
 
+#include <algorithm>
 #include <cstdint>
 #include <iostream>
 #include <memory>
@@ -232,6 +233,24 @@ namespace
 
     // Verify portable file filters without a POSIX matching dependency.
     void test_file_filter_match() {
+        expect(native::detail::normalize_file_patterns(
+            {" *.txt;*.md ; ", "*.txt", "report ?.csv"}) ==
+                std::vector<std::string>{"*.txt", "*.md", "report ?.csv"},
+            "compound filters split, trim and deduplicate without breaking spaces");
+        expect(native::detail::normalize_file_patterns({" ; "}) ==
+                std::vector<std::string>{"*"} &&
+            native::detail::normalize_file_patterns({"*.*"}) ==
+                std::vector<std::string>{"*"},
+            "empty and all-files filters include extensionless names");
+        const auto masks = native::detail::normalize_file_patterns({"*.txt;*.md"});
+        const auto matches = [&](const std::string &name) {
+            return std::any_of(masks.begin(), masks.end(), [&](const auto &mask) {
+                return native::detail::matches_file_pattern(mask, name);
+            });
+        };
+        expect(matches("notes.txt") && matches("README.md") &&
+            !matches("photo.png") && !matches("README"),
+            "compound masks admit either extension and reject unrelated files");
         expect(native::detail::matches_file_pattern("*.PNG", "photo.png"),
                "file wildcard matching is case insensitive");
         expect(native::detail::matches_file_pattern("file?.txt",

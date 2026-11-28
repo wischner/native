@@ -40,6 +40,7 @@ endif()
 
 target_include_directories(vision PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_sources(vision PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/vision_file_dialogs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/vision_table_models.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/vision_settings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/navigation_icons.cpp)

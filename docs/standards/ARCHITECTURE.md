@@ -495,6 +495,15 @@ default extension, and overwrite-confirmation preference. These public
 classes contain no native panel handles and do not pretend that a system
 panel has drawable window geometry.
 
+Filter setters accept both separate wildcard entries and semicolon lists,
+trim surrounding whitespace, and return normalized patterns. Empty groups and
+`*.*` mean all files, including extensionless names. Named-choice backends
+apply the selected group; one-mask selectors combine all supplied groups and
+must not discard later groups. Filename filters never prevent folder navigation.
+If a backend appends a default save extension after its native panel returns,
+it must apply the overwrite-confirmation preference to that completed
+destination before acceptance.
+
 Backends must use the operating system or toolkit file selector when one
 exists. The Windows Common Item Dialog, AppKit panels, Haiku `BFilePanel`,
 Motif `FileSelectionBox`, XView `File_chooser`, WINGs `WMOpenPanel` and

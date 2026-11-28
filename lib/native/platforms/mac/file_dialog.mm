@@ -14,6 +14,8 @@
 #include <string>
 
 #include <native/file_dialog.h>
+#include <native/directory_dialog.h>
+#include "../../file_filter_match.h"
 
 #include "globals.h"
 
@@ -25,39 +27,86 @@ namespace
     }
 
     // Convert portable extension filters into AppKit content types.
-    NSArray<UTType *> *allowed_content_types(
-        const native::file_dialog &dialog) {
-        NSMutableArray<UTType *> *types =
-            [NSMutableArray array];
-        for (const native::file_filter &filter :
-             dialog.get_filters()) {
-            for (const std::string &pattern : filter.patterns) {
-                std::string extension = pattern;
-                if (extension == "*" || extension == "*.*")
-                    return @[];
-                if (extension.rfind("*.", 0) == 0)
-                    extension.erase(0, 2);
-                else if (!extension.empty() &&
-                         extension.front() == '.')
-                    extension.erase(0, 1);
-                else
-                    continue;
-
-                if (extension.empty() || extension == "*")
-                    continue;
-                NSString *value = string_from_utf8(extension);
-                UTType *type = value
-                                   ? [UTType
-                                         typeWithFilenameExtension:
-                                             value]
-                                   : nil;
-                if (type && ![types containsObject:type])
-                    [types addObject:type];
-            }
+    NSArray<UTType *> *allowed_content_types(const native::file_filter &filter) {
+        NSMutableArray<UTType *> *types = [NSMutableArray array];
+        for (const auto &pattern : filter.patterns) {
+            // Arbitrary filename wildcards use the delegate, not an
+            // incomplete list of UTTypes that would hide valid matches.
+            if (pattern.rfind("*.", 0) != 0) return @[];
+            const auto extension = pattern.substr(2);
+            if (extension.empty() || extension.find_first_of("*?") != std::string::npos)
+                return @[];
+            UTType *type = [UTType typeWithFilenameExtension:string_from_utf8(extension)];
+            if (!type) return @[];
+            if (![types containsObject:type]) [types addObject:type];
         }
         return types;
     }
 } // namespace
+
+// The panel retains its native accessory view, which also owns the delegate
+// state. No global filter state or native types enter the public dialog API.
+@interface native_file_filter_accessory : NSView <NSOpenSavePanelDelegate> {
+    std::vector<native::file_filter> _filters;
+    NSSavePanel *_panel;
+    NSPopUpButton *_choices;
+}
+- (id)initWithPanel:(NSSavePanel *)panel filters:(const std::vector<native::file_filter> &)filters;
+- (void)selectFilter:(id)sender;
+@end
+
+@implementation native_file_filter_accessory
+- (id)initWithPanel:(NSSavePanel *)panel filters:(const std::vector<native::file_filter> &)filters {
+    self = [super initWithFrame:NSMakeRect(0, 0, 420, 32)];
+    if (self) {
+        _panel = panel;
+        _filters = filters;
+        NSTextField *label = [NSTextField labelWithString:@"File type:"];
+        [label setFrame:NSMakeRect(0, 7, 78, 20)];
+        [self addSubview:label];
+        _choices = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(82, 2, 338, 28)
+            pullsDown:NO];
+        [_choices setAutoresizingMask:NSViewWidthSizable];
+        [_choices setAccessibilityLabel:@"File type"];
+        for (const auto &filter : filters) {
+            std::string title = filter.name;
+            std::string patterns;
+            for (const auto &pattern : filter.patterns) {
+                if (!patterns.empty()) patterns += "; ";
+                patterns += pattern;
+            }
+            if (!title.empty()) title += " (" + patterns + ")";
+            else title = patterns;
+            [_choices addItemWithTitle:string_from_utf8(title)];
+        }
+        [_choices setTarget:self];
+        [_choices setAction:@selector(selectFilter:)];
+        [self addSubview:_choices];
+        [_choices release];
+    }
+    return self;
+}
+- (void)selectFilter:(id)sender {
+    (void)sender;
+    const NSInteger selected = [_choices indexOfSelectedItem];
+    if (selected < 0 || static_cast<std::size_t>(selected) >= _filters.size()) return;
+    [_panel setAllowedContentTypes:allowed_content_types(_filters[selected])];
+    [_panel validateVisibleColumns];
+}
+- (BOOL)panel:(id)sender shouldEnableURL:(NSURL *)url {
+    (void)sender;
+    NSNumber *directory = nil;
+    [url getResourceValue:&directory forKey:NSURLIsDirectoryKey error:nil];
+    if ([directory boolValue]) return YES;
+    const NSInteger selected = [_choices indexOfSelectedItem];
+    if (selected < 0 || static_cast<std::size_t>(selected) >= _filters.size()) return YES;
+    const char *leaf = [[url lastPathComponent] UTF8String];
+    if (!leaf) return NO;
+    for (const auto &pattern : _filters[selected].patterns)
+        if (native::detail::matches_file_pattern(pattern, leaf)) return YES;
+    return NO;
+}
+@end
 
 namespace mac
 {
@@ -83,9 +132,17 @@ namespace mac
                 [panel setDirectoryURL:url];
         }
 
-        NSArray<UTType *> *types = allowed_content_types(dialog);
-        if ([types count] != 0)
-            [panel setAllowedContentTypes:types];
+        if (!dynamic_cast<const native::directory_dialog *>(&dialog) &&
+            !dialog.get_filters().empty()) {
+            auto *accessory = [[native_file_filter_accessory alloc]
+                initWithPanel:panel filters:dialog.get_filters()];
+            [panel setAccessoryView:accessory];
+            [panel setDelegate:accessory];
+            [accessory selectFilter:nil];
+            [accessory release];
+            if ([panel isKindOfClass:[NSOpenPanel class]])
+                [(NSOpenPanel *)panel setAccessoryViewDisclosed:YES];
+        }
     }
 
     std::filesystem::path path_from_url(NSURL *url) {
@@ -96,18 +153,6 @@ namespace mac
                     : std::filesystem::path();
     }
 
-    std::filesystem::path add_default_extension(
-        const std::filesystem::path &path,
-        const std::string &extension) {
-        if (path.empty() || extension.empty())
-            return path;
-        std::filesystem::path result(path);
-        if (result.has_extension())
-            return path;
-        result += extension.front() == '.' ? extension
-                                           : "." + extension;
-        return result;
-    }
 } // namespace mac
 
 namespace native

@@ -44,7 +44,11 @@ v0.5.0. The Debug build, Vision feature smoke and GDB/MI startup pass;
 34/39 CTests pass with existing sanitizer settings. The five failures also
 reproduce against the previous SDK 1.3.1 runtime. See the
 [upgrade validation](book-of-native/FEATURE-MATRIX.md#open-look-sdk-140-upgrade-2026-11-24)
-for the text-resize, tab-height and exit-allocation limits.
+for that historical run. The November 28 SDK text-scroll repair resolves the
+text-resize crash: both its SDK-only regression and the full native control
+runtime now pass. Tab-height and other exit-allocation limits remain separate.
+The [file-dialog audit](../uat/runs/2026-11-28-file-dialogs.md) records all-backend
+builds, compound-filter repairs, native dialog checks and pending visual UAT.
 
 Images now support two eager transformations: `resize` and black-and-white
 `dither`, chained left to right with `>>`. GEM direct and gemd present colour
@@ -62,8 +66,8 @@ pass on Linux/SDL2, GEMix, Haiku, Windows and macOS. See
 The 2026-11-17 consumer patch review verifies nested Motif pane geometry and
 OPEN LOOK collection positions/editor focus in their native desktop sessions.
 Haiku collection-parent and settings-directory repairs are cross-build
-verified; its VM was unavailable. The broader OPEN LOOK text-width test has
-an independently reproduced existing crash. Exact checks and limits are in the
+verified; its VM was unavailable during that review. The broader OPEN LOOK
+text-width crash recorded then is resolved by the November 28 SDK repair. Exact checks and limits are in the
 [feature matrix](book-of-native/FEATURE-MATRIX.md).
 
 The [2026-11-06 feature audit](book-of-native/FEATURE-MATRIX.md#cross-backend-feature-audit-2026-11-06)
@@ -128,8 +132,8 @@ runtime evidence are recorded separately in the feature matrix.
   - Linux OpenMotif backend: 25/25 headless tests plus the CDE desktop
     control fixture, including native picker fields and centered panels
   - Linux OPEN LOOK/XView backend in Docker with Xephyr and olwm: SDK 1.4.0
-    passes 34/39 tests; the current-scope note above records the remaining
-    text-resize, tab-height and exit-allocation failures
+    passed 34/39 tests in the November 24 run; the November 28 focused run
+    resolves text resizing. Tab-height and other exit-allocation issues remain
   - Linux Window Maker/WINGs backend in Docker with Xephyr and Window Maker;
     classic input/picker/panel checks pass on the desktop, while full CTest
     reports 20/22 due to Fontconfig/Pango exit allocations

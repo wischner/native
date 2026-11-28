@@ -22,7 +22,9 @@ namespace native
         // Text shown for this group, such as "Images".
         std::string name;
 
-        // Wildcard patterns such as "*.png" and "*.jpg".
+        // Wildcards, either separate entries or semicolon lists ("*.txt;*.md").
+        // Setters split lists and trim whitespace. Empty groups and "*.*"
+        // mean all files, including names without an extension.
         std::vector<std::string> patterns;
     };
 
@@ -40,7 +42,7 @@ namespace native
         file_dialog &set_initial_path(
             const std::filesystem::path &path);
 
-        // Return the ordered filename filter groups.
+        // Return ordered groups with normalized, separate wildcard patterns.
         const std::vector<file_filter> &get_filters() const;
 
         // Replace all filename filter groups.

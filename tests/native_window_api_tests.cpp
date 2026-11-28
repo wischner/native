@@ -1315,6 +1315,14 @@ namespace
             .add_filter({"Images", {"*.png", "*.jpg"}})
             .add_filter({"Text", {"*.txt"}});
         open.set_allow_multiple(true);
+        open.set_filters({{"Text", {"*.txt;*.md"}}, {"All files", {"*.*"}}});
+        open.set_filters(open.get_filters());
+        expect(open.get_filters()[0].patterns ==
+                   std::vector<std::string>{"*.txt", "*.md"} &&
+               open.get_filters()[1].patterns == std::vector<std::string>{"*"},
+               "dialog setters normalize compound filters, including self-assignment");
+        open.set_filters({{"Images", {"*.png", "*.jpg"}}, {"Text", {"*.txt"}}});
+
 
         expect(open.get_owner() == &owner && open.get_modal(),
                "open dialog is an owner-modal object");
@@ -3397,6 +3405,10 @@ int main(int argc, char **argv) {
 #if defined(__HAIKU__)
     BApplication application("application/x-vnd.native-window-api-tests");
 #endif
+    if (argc > 1 && std::string(argv[1]) == "--file-dialogs") {
+        test_file_dialog_properties();
+        return failure_count == 0 ? 0 : 1;
+    }
     if (argc > 1 && std::string(argv[1]) == "--image-filters") {
         expect(native_image_filter_checks(), "portable image filters");
         return failure_count == 0 ? 0 : 1;

@@ -16,6 +16,7 @@
 
 #include "file_dialog_common.h"
 #include "globals.h"
+#include "../../file_dialog_accept.h"
 
 namespace native
 {
@@ -61,11 +62,8 @@ namespace native
 
             mac::file_dialog_bindings.unregister_by_handle(dialog);
             if (response == NSModalResponseOK) {
-                std::filesystem::path path =
-                    mac::add_default_extension(
-                    mac::path_from_url([panel URL]),
-                    dialog->get_default_extension());
-                dialog->on_native_accept({path});
+                detail::complete_file_save(*dialog,
+                    mac::path_from_url([panel URL]));
             } else {
                 dialog->on_native_cancel();
             }

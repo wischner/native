@@ -38,11 +38,11 @@ namespace linux::gemix
         std::string pattern = "*";
         if (!dialog.get_filters().empty()) {
             std::string combined;
-            for (const auto &item :
-                 dialog.get_filters().front().patterns) {
-                if (item.empty()) continue;
-                if (!combined.empty()) combined += ';';
-                combined += item;
+            for (const auto &filter : dialog.get_filters()) {
+                for (const auto &item : filter.patterns) {
+                    if (!combined.empty()) combined += ';';
+                    combined += item;
+                }
             }
             if (!combined.empty()) pattern = std::move(combined);
         }

@@ -13,6 +13,8 @@
 #include <native.h>
 #include <native/file_dialog.h>
 #include <native/save_file_dialog.h>
+#include <native/directory_dialog.h>
+#include "../../file_filter_match.h"
 
 #include <xview/file_chsr.h>
 #include <xview/frame.h>
@@ -21,57 +23,28 @@
 #include <xview/xview.h>
 
 #include "globals.h"
+#include "../../file_dialog_accept.h"
 #include "window_position.h"
 
 namespace
 {
-    std::string add_default_extension(
-        const std::string &path,
-        const std::string &extension) {
-        if (path.empty() || extension.empty())
-            return path;
-        std::filesystem::path result(path);
-        if (result.has_extension())
-            return path;
-        result += extension.front() == '.' ? extension
-                                           : "." + extension;
-        return result.string();
-    }
-
-    std::string regex_from_filters(
-        const std::vector<native::file_filter> &filters) {
-        std::string result;
-        for (const native::file_filter &filter : filters) {
-            for (const std::string &pattern : filter.patterns) {
-                if (!result.empty())
-                    result += "\\|";
-                result.push_back('^');
-                for (char value : pattern) {
-                    switch (value) {
-                    case '*':
-                        result += ".*";
-                        break;
-                    case '?':
-                        result.push_back('.');
-                        break;
-                    case '.':
-                    case '^':
-                    case '$':
-                    case '[':
-                    case ']':
-                    case '\\':
-                        result.push_back('\\');
-                        result.push_back(value);
-                        break;
-                    default:
-                        result.push_back(value);
-                        break;
-                    }
-                }
-                result.push_back('$');
-            }
-        }
-        return result.empty() ? ".*" : result;
+    // Preserve native row painting while matching all portable alternatives.
+    // Save panels disable file rows; abbreviated view still shows matches.
+    File_chooser_op filter_entry(File_chooser chooser, char *path,
+        struct stat *, File_chooser_op, Server_image *, Xv_opaque *, Server_image *) {
+        auto *dialog = reinterpret_cast<native::file_dialog *>(
+            xv_get(chooser, WIN_CLIENT_DATA));
+        if (!dialog || !path) return FILE_CHOOSER_IGNORE;
+        std::error_code error;
+        if (std::filesystem::is_directory(path, error)) return FILE_CHOOSER_ACCEPT;
+        if (dynamic_cast<native::directory_dialog *>(dialog)) return FILE_CHOOSER_IGNORE;
+        if (dialog->get_filters().empty()) return FILE_CHOOSER_ACCEPT;
+        const auto name = std::filesystem::path(path).filename().string();
+        for (const auto &filter : dialog->get_filters())
+            for (const auto &pattern : filter.patterns)
+                if (native::detail::matches_file_pattern(pattern, name))
+                    return FILE_CHOOSER_ACCEPT;
+        return FILE_CHOOSER_IGNORE;
     }
 
     void release_dialog(native::file_dialog *dialog) {
@@ -87,8 +60,14 @@ namespace
         File_chooser chooser = state->chooser;
         state->chooser = XV_NULL;
         delete state;
-        if (chooser)
+        if (chooser) {
+            // Safe destruction is queued: late native filtering/close events
+            // must not recover a dialog whose C++ lifetime has already ended.
+            xv_set(chooser, WIN_CLIENT_DATA, XV_NULL, XV_SHOW, FALSE, nullptr);
+            auto button = xv_get(chooser, FILE_CHOOSER_CHILD, FILE_CHOOSER_CANCEL_BUTTON_CHILD);
+            if (button) xv_set(button, PANEL_CLIENT_DATA, XV_NULL, nullptr);
             xv_destroy_safe(chooser);
+        }
     }
 
     int open_accepted(File_chooser chooser,
@@ -114,12 +93,9 @@ namespace
             return XV_ERROR;
         std::string result(path);
         auto *save = dynamic_cast<native::save_file_dialog *>(dialog);
-        if (save) {
-            result = add_default_extension(
-                result, save->get_default_extension());
-        }
         release_dialog(dialog);
-        dialog->on_native_accept({result});
+        if (save) native::detail::complete_file_save(*save, result);
+        else dialog->on_native_accept({result});
         return XV_OK;
     }
 
@@ -154,27 +130,22 @@ namespace linux::openlook
                 "OpenLook/XView: file dialog has no owner frame.");
         }
 
-        const std::string initial_directory =
-            dialog.get_initial_path().empty()
-                ? "."
-                : dialog.get_initial_path().string();
-        const char *document = "";
+        auto initial = dialog.get_initial_path();
+        std::string document;
+        std::error_code error;
+        if (!initial.empty() && !std::filesystem::is_directory(initial, error)) {
+            if (!directory) document = initial.filename().string();
+            initial = initial.parent_path();
+        }
+        const std::string initial_directory = initial.empty() ? "." : initial.string();
         bool confirm_overwrite = true;
         if (auto *save_dialog =
                 dynamic_cast<native::save_file_dialog *>(&dialog)) {
-            document = save_dialog->get_suggested_name().c_str();
+            if (!save_dialog->get_suggested_name().empty())
+                document = save_dialog->get_suggested_name();
             confirm_overwrite =
                 save_dialog->get_confirm_overwrite();
         }
-        const std::string filter = regex_from_filters(
-            dialog.get_filters());
-        const int filter_mask = dialog.get_filters().empty()
-                                    ? FC_ALL_MASK
-                                    : FC_MATCHED_FILES_MASK |
-                                          FC_MATCHED_DIRS_MASK |
-                                          FC_NOT_MATCHED_DIRS_MASK |
-                                          FC_DOTDOT_MASK;
-
         File_chooser chooser = static_cast<File_chooser>(xv_create(
             owner_state->frame,
             FILE_CHOOSER,
@@ -191,11 +162,15 @@ namespace linux::openlook
             FILE_CHOOSER_DIRECTORY,
             initial_directory.c_str(),
             FILE_CHOOSER_FILTER_STRING,
-            filter.c_str(),
+            ".*",
             FILE_CHOOSER_FILTER_MASK,
-            filter_mask,
+            FC_ALL_MASK,
+            FILE_CHOOSER_FILTER_FUNC,
+            filter_entry,
+            FILE_CHOOSER_ABBREV_VIEW,
+            save || directory,
             FILE_CHOOSER_DOC_NAME,
-            document,
+            document.c_str(),
             FILE_CHOOSER_NO_CONFIRM,
             save && !confirm_overwrite,
             FILE_CHOOSER_SAVE_TO_DIR,

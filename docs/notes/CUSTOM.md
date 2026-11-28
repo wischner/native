@@ -1242,7 +1242,7 @@ should use the optional `tab_view` mode. Isaac has migrated to that path.
 
 GEM file-filter correction (2026-11-18): open/save selectors retain their
 AES-native **N** implementation. Native passes every nonempty wildcard in the
-first filter group as a semicolon-separated expression, rather than discarding
+configured filter groups as a semicolon-separated expression, rather than discarding
 all but the first pattern. The GEM selector revision `de90fd423a88b7091a0ae3309dacac8531765eb6`
 provides the editable Filter field and multi-pattern matching; SDK 1.5.5
 predates that selector revision.
@@ -1279,3 +1279,15 @@ between collapsed group rows. See the
 
 OPEN LOOK controls retain their native XView classification; their item cleanup
 uses the same posted queue as parent frames to preserve teardown ordering.
+
+### File and folder filter audit (2026-11-28)
+
+Open/save/folder adapters retain their existing classifications. AppKit remains
+**N**, using native sheets and a native File type accessory popup. Motif remains
+**N/H**, populating FileSelectionBox's file list through its search hook; WINGs
+remains **N** with SDK filename matching repaired for open and save. XView remains
+**N**, including its disabled appearance for nonmatching files and bounded native
+text scrolling. GEM remains **N**, accepting the union of every filter group.
+Athena remains native-widget **H**; SDL retains its approved **C** browser.
+Shared semicolon normalization changes no rendering layer. See the
+[file-dialog audit](../uat/runs/2026-11-28-file-dialogs.md) for verified scope.

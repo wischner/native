@@ -1,5 +1,19 @@
 # Backend Open Issues
 
+## File-dialog audit follow-up (2026-11-28)
+
+The [file-dialog audit](../uat/runs/2026-11-28-file-dialogs.md) verifies compound
+filename masks across the backend adapters and records pending visual UAT.
+Motif native dialog assertions pass, but the focused sanitizer test reports an
+unresolved 104-byte Xt color-selection allocation at exit. No suppression was
+added, and the native-only baseline does not reproduce that allocation.
+
+OPEN LOOK now applies `scripts/linux/openlook/text-scroll-bounds.patch` in its
+shared SDK build. It bounds string traversal and font measurement during native
+text scrolling. The SDK-only narrow-field regression and the full
+`native_openlook_runtime_tests` both pass, resolving the text-width crash below.
+The historical tab-height and other shutdown-allocation issues are separate.
+
 ## OPEN LOOK consumer desktop follow-up (2026-11-24)
 
 On OPEN LOOK, opening an owned window focuses its first eligible positive
@@ -60,6 +74,10 @@ The public Native API exposes neither these locks nor overlay handles. See
 [GEM composition](../manuals/book-of-native/PATTERNS-PAINTING.md#gem-colour-composition).
 
 ## OPEN LOOK text-field resize (2026-11-17)
+
+Resolved 2026-11-28 by the SDK text-scroll patch and the native regressions
+recorded in the [file-dialog audit](../uat/runs/2026-11-28-file-dialogs.md). The
+following describes the original reproduction.
 
 `native_openlook_runtime_tests` faults in XView's `update_value_offset` while
 `check_openlook_controls` shrinks a single-line field through

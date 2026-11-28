@@ -11,6 +11,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include <WINGs/WINGs.h>
 
@@ -18,6 +19,7 @@
 #include <native/save_file_dialog.h>
 
 #include "globals.h"
+#include "../../file_dialog_accept.h"
 #include "dialog_position.h"
 
 namespace
@@ -48,18 +50,6 @@ namespace
         return path.string();
     }
 
-    std::string add_default_extension(
-        std::string path,
-        const std::string &extension) {
-        if (path.empty() || extension.empty() ||
-            std::filesystem::path(path).has_extension()) {
-            return path;
-        }
-        if (extension.front() != '.')
-            path.push_back('.');
-        path += extension;
-        return path;
-    }
 } // namespace
 
 namespace linux::wmaker
@@ -94,6 +84,14 @@ namespace linux::wmaker
         WMSetFilePanelCanChooseFiles(panel, directory ? False : True);
         WMSetFilePanelCanChooseDirectories(panel, directory ? True : False);
         WMSetFilePanelAutoCompletion(panel, True);
+        std::vector<std::string> patterns;
+        if (!directory) {
+            for (const auto &filter : dialog.get_filters())
+                patterns.insert(patterns.end(), filter.patterns.begin(), filter.patterns.end());
+        }
+        std::vector<char *> masks;
+        for (auto &pattern : patterns) masks.push_back(pattern.data());
+        if (!masks.empty()) masks.push_back(nullptr);
         const std::string path = initial_path(dialog, save);
         position_dialog(panel_prefix->window, owner_state->window);
         const int accepted = WMRunModalFilePanelForDirectory(
@@ -101,7 +99,7 @@ namespace linux::wmaker
             owner_state->window,
             path.c_str(),
             nullptr,
-            nullptr);
+            masks.empty() ? nullptr : masks.data());
         finish_position_dialog(panel_prefix->window,
                                owner_state->window);
         WMRaiseWidget(owner_state->window);
@@ -125,14 +123,9 @@ namespace linux::wmaker
         if (selected)
             std::free(selected);
         owned_panel.reset();
-        if (save) {
-            auto *save_dialog =
-                dynamic_cast<native::save_file_dialog *>(&dialog);
-            if (save_dialog) {
-                result = add_default_extension(
-                    std::move(result),
-                    save_dialog->get_default_extension());
-            }
+        if (auto *save_dialog = dynamic_cast<native::save_file_dialog *>(&dialog)) {
+            native::detail::complete_file_save(*save_dialog, result);
+            return;
         }
         if (result.empty())
             dialog.on_native_cancel();

@@ -783,6 +783,10 @@ selection to the library.
 | `native_openlook_allocation_tests_0..3` | Toolkit-only baseline, PANEL_TEXT, owned menus and PANEL_MULTILINE_TEXT/TextSW input/menu allocation controls; no Native linkage |
 | `native_wmaker_repaint_tests` | Deferred, coalesced collection repaint; cancellation across recreation; no redundant backing-copy replies; keyboard delivery during notification bursts | Window Maker display; Docker Xephyr |
 | `native_wmaker_allocation_tests` | Toolkit-only WINGs font creation, measurement, drawing and native widget retention control; no Native linkage |
+| `native_file_filter_api_tests` | Shared file-dialog normalization, compound masks and cached properties (same executable as window API tests) |
+| `native_file_dialog_tests` | Motif/WINGs native open/save file-list alternatives, second groups, owner centering and cancellation |
+| `native_mac_file_dialog_tests` | AppKit native type choices, compound and arbitrary wildcards, all files, folder exclusion |
+| `native_openlook_file_dialog_tests` | XView enabled file-list rows for compound masks and multiple groups; native folder navigation |
 | `native_classic_control_tests` | Window Maker/Motif/GEM table modifiers, completion input, editable-combo synchronization, joined date/time fields, disabled holidays, calendar toggle/reopen/day selection and Motif outside-click dismissal after typed dates, Motif square-button visibility after relayout and selected hour/minute/second stepping, navigation search; WINGs additionally checks first-open editor input, actual I-beam pixels, native list sections/icons, symmetric margins, compact dates and framed calendars; X backends also check standard modal-panel centering |
 | `native_worker_shutdown_tests` | Retire a blocked worker without blocking its caller; join independently of UI turns |
 | `native_close_runtime_tests` | Actual native close cancellation then acceptance on every existing backend |
@@ -970,7 +974,7 @@ existing backend session and GEM proxy runner. See the
 [walkthrough](../programming-native/22-TOOLBARS-AND-PROPERTIES.md#new-feature-acceptance-window).
 
 
-### Window Maker SDK lifetime repair
+### Window Maker SDK lifetime and file-filter repair
 
 `docker-wmaker-sdk` builds `native-wmaker-sdk:1` from the digest-pinned
 published WINGs SDK in `scripts/linux/wmaker/Dockerfile`. The small
@@ -994,6 +998,13 @@ native dialog buttons. Menu rows and menu-mark buttons retain their alignment.
 Deploy the matching XView and OLGX libraries together. Native buttons remain
 XView controls (N); this changes the toolkit renderer, not application painting.
 
+The WINGs image also applies `wings-file-filters.patch`: its native file panels
+match the caller's alternatives in both open and save modes and refresh cached
+root rows before presentation. OPEN LOOK SDK 2 applies `text-scroll-bounds.patch`
+to bound native text scrolling in narrow file-chooser fields. The SDK-only
+`native_openlook_allocation_tests_4` regression shrinks and regrows such a field.
+Rebuild through the existing Docker targets to refresh these local SDK images.
+
 ## UAT phase
 
 [User acceptance testing](../../uat/README.md) follows Docker/remote builds
@@ -1007,3 +1018,7 @@ revision-stamped NOT RUN checklist under `build/uat/`.
 Existing control trees using `native-openlook-sdk:1` now migrate to SDK 2;
 the OPEN LOOK F5 launch also uses SDK 2, matching builds and standalone runs.
 `python3 scripts/docs/check.py` includes UAT scenario ID validation.
+
+[File-dialog UAT](../../uat/FILE-DIALOGS.md) uses `vision --uat-files <directory>`
+and complements the original table scenarios. Automated results are retained
+in the [file-dialog audit](../../uat/runs/2026-11-28-file-dialogs.md).

@@ -8,6 +8,7 @@
 
 #include "file_dialog_common.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <stdexcept>
 #include <string>
@@ -22,6 +23,7 @@
 #include <native/save_file_dialog.h>
 
 #include "globals.h"
+#include "../../file_filter_match.h"
 #include "dialog_position.h"
 
 namespace
@@ -280,14 +282,59 @@ namespace
         dialog->on_native_cancel();
     }
 
-    // Build an inclusive initial Motif directory mask. Motif exposes
-    // its filter field directly, so users can narrow this after the
-    // selector opens; starting with only the first portable pattern
-    // incorrectly hid every other filter group.
-    std::string directory_mask(const native::file_dialog &dialog) {
-        const fs::path initial(dialog.get_initial_path());
-        return initial.empty() ? std::string("*")
-                               : (initial / "*").string();
+    // Populate Motif's native file list with the union of semicolon masks.
+    // Directory search/navigation remains owned by FileSelectionBox.
+    void search_files(Widget widget, XtPointer data) {
+        auto *search = static_cast<XmFileSelectionBoxCallbackStruct *>(data);
+        char *directory = nullptr;
+        char *pattern = nullptr;
+        XmStringGetLtoR(search->dir, XmFONTLIST_DEFAULT_TAG, &directory);
+        XmStringGetLtoR(search->pattern, XmFONTLIST_DEFAULT_TAG, &pattern);
+        const fs::path base(directory ? directory : ".");
+        const auto masks = native::detail::normalize_file_patterns(
+            {pattern ? pattern : "*"});
+        if (directory) XtFree(directory);
+        if (pattern) XtFree(pattern);
+        std::vector<std::string> paths;
+        std::error_code error;
+        fs::directory_iterator entry(base, error), end;
+        while (!error && entry != end) {
+            std::error_code type_error;
+            if (entry->is_regular_file(type_error)) {
+                const auto name = entry->path().filename().string();
+                if (std::any_of(masks.begin(), masks.end(), [&](const auto &mask) {
+                    return native::detail::matches_file_pattern(mask, name);
+                })) paths.push_back(entry->path().string());
+            }
+            entry.increment(error);
+        }
+        std::sort(paths.begin(), paths.end());
+        std::vector<XmString> items;
+        for (const auto &path : paths)
+            items.push_back(XmStringCreateLocalized(const_cast<char *>(path.c_str())));
+        XtVaSetValues(widget, XmNfileListItems, items.data(),
+            XmNfileListItemCount, static_cast<int>(items.size()),
+            XmNlistUpdated, True, nullptr);
+        for (auto item : items) XmStringFree(item);
+    }
+
+    // Start in the requested folder with every configured filename pattern.
+    std::string directory_mask(const native::file_dialog &dialog, bool directory) {
+        fs::path initial(dialog.get_initial_path());
+        std::error_code error;
+        if (!initial.empty() && !fs::is_directory(initial, error))
+            initial = initial.parent_path();
+        std::string patterns;
+        if (!directory) {
+            for (const auto &filter : dialog.get_filters()) {
+                for (const auto &pattern : filter.patterns) {
+                    if (!patterns.empty()) patterns += ';';
+                    patterns += pattern;
+                }
+            }
+        }
+        if (patterns.empty()) patterns = "*";
+        return initial.empty() ? patterns : (initial / patterns).string();
     }
 } // namespace
 
@@ -304,7 +351,7 @@ namespace linux::openmotif
             throw std::runtime_error(
                 "Motif: Missing owner shell for a file dialog.");
 
-        Arg arguments[8];
+        Arg arguments[9];
         Cardinal count = 0;
         XtSetArg(arguments[count],
                  XmNdialogStyle,
@@ -327,11 +374,16 @@ namespace linux::openmotif
         XtSetArg(arguments[count], XmNdialogTitle, title);
         ++count;
 
-        const std::string mask_text = directory_mask(dialog);
+        const std::string mask_text = directory_mask(dialog, directory);
         XmString mask = XmStringCreateLocalized(
             const_cast<char *>(mask_text.c_str()));
         XtSetArg(arguments[count], XmNdirMask, mask);
         ++count;
+
+        if (!directory) {
+            XtSetArg(arguments[count], XmNfileSearchProc, search_files);
+            ++count;
+        }
 
         Widget widget = XmCreateFileSelectionDialog(
             owner_shell,

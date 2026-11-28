@@ -25,3 +25,10 @@ acceptance remains pending even where an automated interaction passes.
 
 The [second user retest](runs/2026-11-28-retest.md) preserves failures for
 TBL-007, TBL-009 and TBL-010; the revised fixes await a new visual retest.
+
+## File and folder audit
+
+The [file-dialog audit](runs/2026-11-28-file-dialogs.md) records implementation
+coverage and verification for [UAT-FILE scenarios](FILE-DIALOGS.md). Compound
+mask normalization, Motif/WINGs/GEM filtering, Mac type choices, completed-name
+overwrite checks and XView narrow-field layout have fixes awaiting manual UAT.

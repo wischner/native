@@ -19,6 +19,7 @@
 
 // Run native drawing and pointer regressions from the companion test unit.
 void native_mac_presentation_checks(native::app_wnd &root);
+void native_mac_file_dialog_checks(native::app_wnd &root);
 
 namespace
 {
@@ -483,6 +484,7 @@ namespace
 }
 
 int program(int argc, char **argv) {
+    const bool file_dialogs = argc > 1 && std::string(argv[1]) == "--file-dialogs";
     const bool table_headers = argc > 1 && std::string(argv[1]) == "--table-headers";
     native::app_wnd root("AppKit control regressions", 80, 80, 680, 500);
     root.on_wnd_create.connect([&] {
@@ -490,7 +492,8 @@ int program(int argc, char **argv) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2),
             dispatch_get_main_queue(), ^{
             try {
-                if (table_headers) table_header_checks(*window);
+                if (file_dialogs) native_mac_file_dialog_checks(*window);
+                else if (table_headers) table_header_checks(*window);
                 else checks(*window);
             } catch (const std::exception &error) {
                 std::cerr << error.what() << '\n';

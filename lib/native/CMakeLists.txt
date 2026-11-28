@@ -122,6 +122,7 @@ target_sources(native PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/modal_wnd.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/message_box_icons.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/file_dialog.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/file_dialog_accept.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/file_filter_match.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/file_icon.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/special_directory.cpp

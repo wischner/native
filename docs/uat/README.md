@@ -9,6 +9,7 @@ headless test does not mark a visual or interactive UAT scenario passed.
 
 | Area | Scenarios | Entry point |
 | --- | --- | --- |
+| [Files and folders](FILE-DIALOGS.md) | UAT-FILE-001 through UAT-FILE-006 | `vision --uat-files <directory>` |
 | [Tables and column headers](TABLES.md) | UAT-TBL-001 through UAT-TBL-008 | `vision --uat-tables` |
 
 Add future areas as separate Markdown files here. Each scenario has a stable

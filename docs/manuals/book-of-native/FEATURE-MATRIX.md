@@ -9,6 +9,21 @@ boxes preserve/wrap paragraphs, allow scrolling, and traverse their buttons.
 
 # Feature Matrix
 
+## File and folder dialog audit (2026-11-28)
+
+All backends implement open, save and folder selection. Compound semicolon
+filters are normalized centrally; Motif and WINGs now apply configured masks,
+GEM includes later groups, and Mac exposes native file-type choices. Completed
+save names receive overwrite protection. XView narrow text fields have bounded
+scrolling. The [audit and verification matrix](../../uat/runs/2026-11-28-file-dialogs.md)
+separates implementation, automated checks and pending manual acceptance.
+`vision --uat-files <directory>` provides the portable acceptance window. All
+eleven Docker targets and the remote Mac build pass. The full OPEN LOOK control
+runtime and SDK narrow-field regression now pass, resolving the historical
+text-resize crash recorded below. Motif native dialog assertions pass but its
+focused CTest reports an unresolved 104-byte Xt color-selection allocation at
+exit; no new suppression was added. Manual visual acceptance remains pending.
+
 ## Table UAT phase and repairs (2026-11-28)
 
 The maintained [UAT phase](../../uat/README.md) starts with eight

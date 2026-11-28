@@ -8,6 +8,8 @@
 
 #include <native/file_dialog.h>
 
+#include "file_filter_match.h"
+
 #include <algorithm>
 #include <iterator>
 #include <stdexcept>
@@ -38,12 +40,16 @@ namespace native
 
     file_dialog &file_dialog::set_filters(
         const std::vector<file_filter> &filters) {
-        _filters = filters;
+        auto normalized = filters;
+        for (auto &filter : normalized)
+            filter.patterns = detail::normalize_file_patterns(filter.patterns);
+        _filters = std::move(normalized);
         return *this;
     }
 
     file_dialog &file_dialog::add_filter(const file_filter &filter) {
-        _filters.push_back(filter);
+        _filters.push_back({filter.name,
+            detail::normalize_file_patterns(filter.patterns)});
         return *this;
     }
 

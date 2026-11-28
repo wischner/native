@@ -25,6 +25,30 @@ namespace
 
 namespace native::detail
 {
+    std::vector<std::string> normalize_file_patterns(
+        const std::vector<std::string> &patterns) {
+        std::vector<std::string> result;
+        for (const auto &list : patterns) {
+            std::size_t begin = 0;
+            while (begin <= list.size()) {
+                const auto end = list.find(';', begin);
+                auto pattern = list.substr(begin, end - begin);
+                const auto first = pattern.find_first_not_of(" \t\r\n");
+                if (first != std::string::npos) {
+                    pattern = pattern.substr(first,
+                        pattern.find_last_not_of(" \t\r\n") - first + 1);
+                    if (pattern == "*.*") pattern = "*";
+                    if (std::find(result.begin(), result.end(), pattern) == result.end())
+                        result.push_back(std::move(pattern));
+                }
+                if (end == std::string::npos) break;
+                begin = end + 1;
+            }
+        }
+        if (result.empty()) result.push_back("*");
+        return result;
+    }
+
     bool matches_file_pattern(std::string pattern, std::string value) {
         fold_ascii(pattern);
         fold_ascii(value);

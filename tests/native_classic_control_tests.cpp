@@ -20,12 +20,15 @@
 #include <iostream>
 #include <cstdlib>
 #include <functional>
+#include <fstream>
+#include <set>
 #if defined(NATIVE_TEST_WMAKER)
 #include "../lib/native/toolkits/wmaker/globals.h"
 void check_wmaker_controls(native::app_wnd &root);
 #elif defined(NATIVE_TEST_MOTIF)
 #include "../lib/native/toolkits/openmotif/globals.h"
 #include <Xm/TextF.h>
+#include <Xm/FileSB.h>
 #include <Xm/Form.h>
 #include <Xm/ArrowB.h>
 #include <Xm/ComboBox.h>
@@ -182,6 +185,8 @@ namespace
         std::string title;
         bool done = false, centered = false;
         int attempts = 0;
+        file_dialog *dialog = nullptr;
+        bool filters_ok = true;
 #if defined(NATIVE_TEST_WMAKER)
         static void inspect(void *data) {
             static_cast<dialog_check *>(data)->inspect();
@@ -206,6 +211,41 @@ namespace
                 return;
             }
             if (panel) {
+                if (dialog && !dialog->get_filters().empty()) {
+                    std::set<std::string> names;
+#if defined(NATIVE_TEST_MOTIF)
+                    auto *peer = linux::openmotif::file_dialog_bindings.object_from_handle(dialog);
+                    XmStringTable items = nullptr;
+                    int count = 0;
+                    XtVaGetValues(peer->selector, XmNfileListItems, &items,
+                        XmNfileListItemCount, &count, nullptr);
+                    for (int index = 0; index < count; ++index) {
+                        char *text = nullptr;
+                        XmStringGetLtoR(items[index], XmFONTLIST_DEFAULT_TAG, &text);
+                        if (text) names.insert(std::filesystem::path(text).filename().string());
+                        if (text) XtFree(text);
+                    }
+#else
+                    // The pinned WINGs ABI exposes the browser through this
+                    // prefix; only the regression inspects its native rows.
+                    struct panel_prefix {
+                        WMWindow *window; WMLabel *icon; WMLabel *title;
+                        WMFrame *line; WMLabel *name; WMBrowser *browser;
+                    };
+                    auto *native_panel = dynamic_cast<save_file_dialog *>(dialog)
+                        ? reinterpret_cast<WMFilePanel *>(WMGetSavePanel(linux::wmaker::screen))
+                        : reinterpret_cast<WMFilePanel *>(WMGetOpenPanel(linux::wmaker::screen));
+                    auto *browser = reinterpret_cast<panel_prefix *>(native_panel)->browser;
+                    auto *list = WMGetBrowserListInColumn(browser,
+                        WMGetBrowserNumberOfColumns(browser) - 1);
+                    if (list) {
+                        for (int index = 0; index < WMGetListNumberOfRows(list); ++index)
+                            names.insert(WMGetListItem(list, index)->text);
+                    }
+#endif
+                    filters_ok = names.count("notes.txt") && names.count("README.md") &&
+                        names.count("image.png") && !names.count("unrelated.bin");
+                }
                 XWindowAttributes a{}, b{};
                 XGetWindowAttributes(display(), panel, &a);
                 XGetWindowAttributes(display(), drawable(owner), &b);
@@ -239,6 +279,17 @@ namespace
                               << py + b.height / 2 << '\n';
                 XSetInputFocus(
                     display(), panel, RevertToParent, CurrentTime);
+#if defined(NATIVE_TEST_MOTIF)
+                if (dialog) {
+                    auto *peer = linux::openmotif::file_dialog_bindings.object_from_handle(dialog);
+                    // Complete through FileSelectionBox's native callback.
+                    // This list-content check is independent of WM focus timing.
+                    XmFileSelectionBoxCallbackStruct cancellation{};
+                    cancellation.reason = XmCR_CANCEL;
+                    XtCallCallbacks(peer->selector, XmNcancelCallback, &cancellation);
+                    done = true; return;
+                }
+#endif
 #if defined(NATIVE_TEST_WMAKER)
                 if (title != "Center message test") {
                     static void *library =
@@ -272,8 +323,10 @@ namespace
     };
     void check_dialog(app_wnd &owner,
                       const std::string &title,
-                      const std::function<void()> &show) {
+                      const std::function<void()> &show,
+                      file_dialog *dialog = nullptr) {
         dialog_check check{owner, title};
+        check.dialog = dialog;
         check.schedule();
         show();
         while (!check.done)
@@ -281,29 +334,42 @@ namespace
         pump();
         expect(check.centered,
                "standard modal panel is centered over its parent");
+        expect(check.filters_ok,
+               "native file list includes all compound/group masks and excludes unrelated files");
     }
-    void dialogs(app_wnd &owner) {
+    void dialogs(app_wnd &owner, bool include_message = true) {
+        const auto fixture = std::filesystem::temp_directory_path() /
+            ("native-file-filters-" + std::to_string(
+                std::chrono::steady_clock::now().time_since_epoch().count()));
+        std::filesystem::create_directories(fixture / "nested");
+        struct cleanup {
+            std::filesystem::path path;
+            ~cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
+        } remove_fixture{fixture};
+        for (const auto *name : {"notes.txt", "README.md", "image.png", "unrelated.bin"})
+            std::ofstream(fixture / name) << "fixture";
         open_file_dialog open(owner, "Center open test");
-        open.set_initial_path("/tmp");
+        open.set_initial_path(fixture).set_filters(
+            {{"Text", {"*.txt;*.md"}}, {"Images", {"*.png"}}});
         open.create();
         check_dialog(owner, open.get_title(), [&] {
             open.show();
-        });
+        }, &open);
         expect(!open.get_modal_active(),
-               "Escape cancels the native open panel");
+               "native cancellation releases the open panel");
         save_file_dialog save(owner, "Center save test");
-        save.set_initial_path("/tmp");
+        save.set_initial_path(fixture).set_filters(open.get_filters());
         save.create();
         check_dialog(owner, save.get_title(), [&] {
             save.show();
-        });
+        }, &save);
         directory_dialog folder(owner, "Center folder test");
-        folder.set_initial_path("/tmp");
+        folder.set_initial_path(fixture);
         folder.create();
         check_dialog(owner, folder.get_title(), [&] {
             folder.show();
-        });
-        check_dialog(owner, "Center message test", [&] {
+        }, &folder);
+        if (include_message) check_dialog(owner, "Center message test", [&] {
             message_box::show(owner,
                               "Centered native message",
                               "Center message test",
@@ -710,16 +776,25 @@ namespace
         pump();
     }
 } // namespace
-int program(int, char **) {
+int program(int argc, char **argv) {
+    const bool files_only = argc > 1 && std::string(argv[1]) == "--file-dialogs";
     native::app_wnd root("Classic controls", 10, 10, 840, 700);
     int failures = 0;
     root.on_wnd_create.connect([&] {
         native::app::post([&] {
             try {
-                checks(root);
-#if defined(NATIVE_TEST_WMAKER)
-                check_wmaker_controls(root);
+#if !defined(NATIVE_TEST_GEMIX)
+                if (files_only) dialogs(root, false);
+                else
+#else
+                (void)files_only;
 #endif
+                {
+                    checks(root);
+#if defined(NATIVE_TEST_WMAKER)
+                    check_wmaker_controls(root);
+#endif
+                }
                 std::cout << "Classic control checks passed\n";
             } catch (const std::exception &error) {
                 std::cerr << error.what() << '\n';

@@ -24,6 +24,8 @@
 #include <Window.h>
 
 #include <native/file_dialog.h>
+#include <native/save_file_dialog.h>
+#include "../../file_dialog_accept.h"
 
 #include "../../file_filter_match.h"
 #include "globals.h"
@@ -49,20 +51,6 @@ namespace
     using owned_file_dialog_state =
         std::unique_ptr<haiku::haiku_file_dialog,
                         file_dialog_state_deleter>;
-
-    // Append a configured extension only when the leaf has none.
-    std::filesystem::path add_default_extension(
-        const std::filesystem::path &path,
-        const std::string &extension) {
-        if (path.empty() || extension.empty())
-            return path;
-        std::filesystem::path result(path);
-        if (result.has_extension())
-            return path;
-        result += extension.front() == '.' ? extension
-                                           : "." + extension;
-        return result;
-    }
 
     // Admit directories and files matching any portable filter pattern.
     class pattern_filter final : public BRefFilter
@@ -157,14 +145,15 @@ namespace
                     BPath path(&directory);
                     if (path.InitCheck() == B_OK &&
                         path.Append(name) == B_OK) {
-                        paths.push_back(add_default_extension(
-                            path.Path(), state->default_extension));
+                        paths.emplace_back(path.Path());
                     }
                 }
             }
 
             if (paths.empty())
                 dialog->on_native_cancel();
+            else if (auto *save = dynamic_cast<native::save_file_dialog *>(dialog))
+                native::detail::complete_file_save(*save, paths.front());
             else
                 dialog->on_native_accept(paths);
         }

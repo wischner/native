@@ -284,6 +284,9 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 
 ### OPEN LOOK backend
 
+- The SDK applies `scripts/linux/openlook/text-scroll-bounds.patch` to bound
+  native scrolling in narrow text fields, including file choosers.
+
 - Build with `docker-openlook`. F5 and standalone execution use the
   `native-openlook-sdk:2` image and its `openlook-xephyr`
   helper, which supplies Xephyr and olwm. No Tribblix VM is required.
@@ -300,8 +303,11 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 
 ### Window Maker backend
 
+- The SDK also applies `scripts/linux/wmaker/wings-file-filters.patch` so
+  native open/save panels evaluate every configured filename alternative.
+
 - `docker-wmaker` first builds `native-wmaker-sdk:1` through
-  `docker-wmaker-sdk`. The Dockerfile and pinned-source lifetime patch live in
+  `docker-wmaker-sdk`. The Dockerfile and pinned-source lifetime/filter patches live in
   `scripts/linux/wmaker/`; builds, F5 and standalone sessions use that image.
   Keep the narrow WINGs allocation suppressions unchanged unless their
   underlying native-only fixture proves they are no longer needed.
@@ -383,6 +389,9 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 
 ## Vision program
 
+- `vision --uat-files <directory>` opens the file-dialog acceptance fixture;
+  it reports selected paths without opening or writing file contents.
+
 - `vision` is the UI application built by the repository.
 - `vision --new-features` is the recent-feature acceptance window;
   `--features-smoke` runs its CTest checks and exits. Keep its existing
@@ -424,6 +433,8 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 | Document | Contents |
 | --- | --- |
 | [UAT phase](docs/uat/README.md) | Final testing phase, stable scenario IDs, desktop evidence and result retention. |
+| [Files and folders](docs/uat/FILE-DIALOGS.md) | Six scenarios for compound masks, groups, open/save/folder selection, overwrite and native presentation. |
+| [File-dialog audit](docs/uat/runs/2026-11-28-file-dialogs.md) | Per-backend implementation, fixes, build/runtime evidence and manual limits. |
 | [Tables](docs/uat/TABLES.md) | Eight scenarios for both Vision tables: headers, sorting, resizing, groups, scrolling, reordering, stable IDs and close/reopen. |
 | [UAT issues](docs/uat/ISSUES.md) | Original defects mapped to scenarios, implementation and acceptance status. |
 | [Implementation checks](docs/uat/runs/2026-11-28-implementation.md) | Build/runtime evidence, assisted OPEN LOOK observations and remaining manual UAT scope. |

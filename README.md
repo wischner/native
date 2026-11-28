@@ -74,7 +74,8 @@ The November 17 consumer patch review fixes nested Motif pane geometry,
 OPEN LOOK collection positions/multiline focus, and Haiku collection parenting.
 Motif and OPEN LOOK focused desktop checks pass; Haiku is cross-build verified.
 The [feature matrix](docs/manuals/book-of-native/FEATURE-MATRIX.md) records
-scope and the separate existing OPEN LOOK text-width crash. Configuration
+scope and the OPEN LOOK text-width crash, resolved by the November 28 SDK
+text-scroll repair. Configuration
 folders are portable, including Haiku's user settings folder. The new typed
 configuration API also handles persistence; its cache and native-storage tests
 pass on Linux/SDL2, GEMix, Haiku, Windows and macOS.
@@ -92,6 +93,9 @@ The November 24 OPEN LOOK upgrade uses SDK 1.4.0 / OpenLook v0.5.0.
 The Debug build, Vision smoke and debugger startup pass; 34/39 CTests pass.
 The five failing checks also reproduce against SDK 1.3.1's runtime; see the
 [upgrade validation](docs/manuals/book-of-native/FEATURE-MATRIX.md#open-look-sdk-140-upgrade-2026-11-24).
+The November 28 file-dialog audit subsequently passes the full native OPEN LOOK
+control runtime and the new SDK regression after repairing text scrolling.
+Other historical failures are not reclassified by that focused run.
 
 The [November 6 feature audit](docs/manuals/book-of-native/FEATURE-MATRIX.md#cross-backend-feature-audit-2026-11-06)
 builds all maintained backends and passes all 351 registered test instances
@@ -560,3 +564,9 @@ User acceptance testing follows builds and automated regressions. See the
 header/scrolling scenarios directly. Prepare a result sheet with
 `python3 scripts/uat/run.py --backend <backend>` and keep manual outcomes
 separate from automated test results.
+
+File and folder acceptance runs with `vision --uat-files <directory>`; see the
+[file-dialog scenarios](docs/uat/FILE-DIALOGS.md) and
+[backend audit](docs/uat/runs/2026-11-28-file-dialogs.md). Open/save filters accept
+both separate patterns and `*.txt;*.md`. The normal Docker targets refresh the
+WINGs native-filter and XView narrow-field SDK fixes.

@@ -187,7 +187,7 @@ namespace
             windows::utf8_to_wide(dialog.get_title());
         require_success(panel->SetTitle(title.c_str()),
                         "Windows: Failed to set file-dialog title.");
-        set_filters(panel, dialog);
+        if (!(options & FOS_PICKFOLDERS)) set_filters(panel, dialog);
         set_initial_path(panel, dialog);
     }
 

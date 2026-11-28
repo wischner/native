@@ -1,0 +1,65 @@
+--- a/lib/WINGs/wfilepanel.c
++++ b/lib/WINGs/wfilepanel.c
+@@ -1,6 +1,7 @@
+ 
+ #include <sys/types.h>
+ #include <sys/stat.h>
++#include <fnmatch.h>
+ 
+ #include <unistd.h>
+ #include <dirent.h>
+@@ -353,19 +354,19 @@
+ 
+ 	WMChangePanelOwner(panel->win, owner);
+ 
++	/* Keep the caller's masks for both open and save, before listing. */
++	panel->fileTypes = fileTypes;
++	panel->flags.filtered = fileTypes != NULL;
++	/* A cached root column may have been populated before these masks. */
++	WMLoadBrowserColumnZero(panel->browser);
+ 	WMSetFilePanelDirectory(panel, path);
+ 
+ 	switch (panel->flags.panelType) {
+ 	case WP_OPEN:
+-		if (fileTypes)
+-			panel->flags.filtered = 1;
+-		panel->fileTypes = fileTypes;
+ 		if (name == NULL)
+ 			name = _("Open");
+ 		break;
+ 	case WP_SAVE:
+-		panel->fileTypes = NULL;
+-		panel->flags.filtered = 0;
+ 		if (name == NULL)
+ 			name = _("Save");
+ 		break;
+@@ -482,6 +483,19 @@
+ 
+ #undef CAST
+ 
++/* Directories always remain navigable; file masks are alternatives. */
++static int matchesFileTypes(WMFilePanel *panel, const char *name)
++{
++	char **mask;
++	if (!panel->flags.filtered || !panel->fileTypes)
++		return 1;
++	for (mask = panel->fileTypes; *mask; ++mask) {
++		if (fnmatch(*mask, name, 0) == 0)
++			return 1;
++	}
++	return 0;
++}
++
+ static void listDirectoryOnColumn(WMFilePanel * panel, int column, const char *path)
+ {
+ 	WMBrowser *bPtr = panel->browser;
+@@ -530,6 +544,9 @@
+ 			int isDirectory;
+ 
+ 			isDirectory = S_ISDIR(stat_buf.st_mode);
++			if (!isDirectory && (!panel->flags.canChooseFiles ||
++			    !matchesFileTypes(panel, dentry->d_name)))
++				continue;
+ 			WMInsertBrowserItem(bPtr, column, -1, dentry->d_name, isDirectory);
+ 		}
+ 	}

@@ -341,19 +341,33 @@ int program(int, char **) {
 `get_path()` returns the first accepted path. `get_paths()` returns every path
 in chooser order. `set_initial_path()` sets the starting location;
 `file_filter` groups provide display names and wildcard patterns. Paths are
-`std::filesystem::path`; labels and filter patterns are UTF-8 text.
+`std::filesystem::path`; labels and filter patterns are UTF-8 text. Both
+`{"Text", {"*.txt", "*.md"}}` and `{"Text", {"*.txt;*.md"}}` work. Setters split
+semicolon lists and trim surrounding whitespace; `get_filters()` returns the
+normalized patterns. An empty group or `*.*` means every file, including names
+without an extension.
+
+Windows, GTK/elementary and Mac expose named filter choices. Other selectors
+combine all groups into one mask; adding an All files group there permits every
+file. GEM and Motif expose an editable mask. OPEN LOOK open panels keep
+nonmatches visible but disabled; save panels omit nonmatches and keep matching
+file rows inactive for reference while the destination name is typed. Directory navigation is unaffected; folder-selection mode ignores
+filename filters. Use [File dialog UAT](../../uat/FILE-DIALOGS.md) to verify
+these behaviors through `vision --uat-files <directory>`.
 
 The open chooser can request multiple selection. SDL2's focused browser and
-the OpenMotif, XView, WINGs, and GEM selectors return one path because that is
+the Athena, OpenMotif, XView, WINGs, and GEM selectors return one path because that is
 what their current chooser provides.
 The save chooser can suggest a name, append a default extension, and request
 overwrite confirmation. Platforms that always protect existing files retain
-their native safeguard.
+their native safeguard. If the adapter adds a suffix after native selection,
+it checks replacement against that completed path before reporting success.
 
 ## Chooser used by each backend
 
 | Backend | Standard chooser |
 | --- | --- |
+| GTK4 / elementary | Native asynchronous `GtkFileDialog` |
 | Windows | Common Item Dialog |
 | macOS | `NSOpenPanel` and `NSSavePanel` |
 | Haiku | `BFilePanel` |

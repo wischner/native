@@ -31,6 +31,7 @@ add_test(NAME native_core_tests COMMAND native_core_tests)
 if(APPLE)
     add_executable(native_mac_runtime_tests native_mac_runtime_tests.mm
         native_mac_presentation_checks.mm
+        native_mac_file_dialog_checks.mm
         native_mac_navigation_checks.mm
         ${PROJECT_SOURCE_DIR}/src/vision_properties.cpp
         ${PROJECT_SOURCE_DIR}/src/vision_settings.cpp
@@ -40,8 +41,9 @@ if(APPLE)
     target_link_libraries(native_mac_runtime_tests PRIVATE
         native native_developer_options "-framework AppKit")
     add_test(NAME native_mac_runtime_tests COMMAND native_mac_runtime_tests)
+    add_test(NAME native_mac_file_dialog_tests COMMAND native_mac_runtime_tests --file-dialogs)
     add_test(NAME native_mac_table_header_tests COMMAND native_mac_runtime_tests --table-headers)
-    set_tests_properties(native_mac_runtime_tests native_mac_table_header_tests PROPERTIES TIMEOUT 30)
+    set_tests_properties(native_mac_runtime_tests native_mac_table_header_tests native_mac_file_dialog_tests PROPERTIES TIMEOUT 30)
 endif()
 
 if(UNIX AND TOOLKIT STREQUAL "OPENLOOK")
@@ -53,11 +55,12 @@ if(UNIX AND TOOLKIT STREQUAL "OPENLOOK")
     add_test(NAME native_openlook_table_lifecycle_tests COMMAND native_openlook_table_lifecycle_tests)
     set_tests_properties(native_openlook_table_lifecycle_tests PROPERTIES TIMEOUT 15)
     add_executable(native_openlook_runtime_tests native_openlook_runtime_tests.cpp native_openlook_control_checks.cpp
-        native_openlook_desktop_checks.cpp)
+        native_openlook_desktop_checks.cpp native_openlook_file_dialog_checks.cpp)
     target_include_directories(native_openlook_runtime_tests PRIVATE
         $<TARGET_PROPERTY:native,INCLUDE_DIRECTORIES>)
     target_link_libraries(native_openlook_runtime_tests PRIVATE
         native native_developer_options ${CMAKE_DL_LIBS})
+    add_test(NAME native_openlook_file_dialog_tests COMMAND native_openlook_runtime_tests --file-dialogs)
     add_test(NAME native_openlook_runtime_tests COMMAND native_openlook_runtime_tests)
     add_test(NAME native_openlook_selection_tests
         COMMAND native_openlook_runtime_tests --selection-only)
@@ -67,7 +70,7 @@ if(UNIX AND TOOLKIT STREQUAL "OPENLOOK")
         COMMAND native_openlook_runtime_tests --desktop-controls)
     add_test(NAME native_openlook_canvas_scrollbar_tests
         COMMAND native_openlook_runtime_tests --canvas-scrollbars)
-    set_tests_properties(native_openlook_runtime_tests native_openlook_split_tests
+    set_tests_properties(native_openlook_runtime_tests native_openlook_file_dialog_tests native_openlook_split_tests
         native_openlook_desktop_tests native_openlook_selection_tests
         native_openlook_canvas_scrollbar_tests
         PROPERTIES TIMEOUT 30)
@@ -114,6 +117,7 @@ if(UNIX AND TOOLKIT STREQUAL "GEMIX" AND GEMIX_USE_GEMD)
 endif()
 add_test(NAME native_window_api_tests
     COMMAND ${gemd_runner} $<TARGET_FILE:native_window_api_tests>)
+add_test(NAME native_file_filter_api_tests COMMAND ${gemd_runner} $<TARGET_FILE:native_window_api_tests> --file-dialogs)
 add_test(NAME native_image_filter_tests
     COMMAND $<TARGET_FILE:native_window_api_tests> --image-filters)
 
@@ -550,7 +554,7 @@ if(TOOLKIT STREQUAL "MOTIF" OR TOOLKIT STREQUAL "OPENLOOK")
     target_link_libraries(${allocation_probe} PRIVATE
         native_developer_options ${allocation_libraries})
     if(TOOLKIT STREQUAL "OPENLOOK")
-        set(allocation_last_scenario 3)
+        set(allocation_last_scenario 4)
     else()
         set(allocation_last_scenario 2)
     endif()
@@ -677,15 +681,19 @@ if(UNIX AND NOT APPLE AND TOOLKIT MATCHES "^(WMAKER|MOTIF|GEMIX)$")
     target_compile_definitions(native_classic_control_tests PRIVATE NATIVE_TEST_${TOOLKIT})
     add_test(NAME native_classic_control_tests COMMAND ${gemd_runner} $<TARGET_FILE:native_classic_control_tests>)
     set_tests_properties(native_classic_control_tests PROPERTIES TIMEOUT 40)
+    if(NOT TOOLKIT STREQUAL "GEMIX")
+        add_test(NAME native_file_dialog_tests COMMAND native_classic_control_tests --file-dialogs)
+        set_tests_properties(native_file_dialog_tests PROPERTIES TIMEOUT 40)
+    endif()
     if(TOOLKIT STREQUAL "GEMIX")
         set_tests_properties(native_classic_control_tests PROPERTIES ENVIRONMENT
             "GEM_RASTA_FRAMEBUFFER=/tmp/native-classic-gem-tests.fb;GEM_RASTA_PORT=5022;GEM_VDI_WIDTH=904;GEM_VDI_HEIGHT=900;GEM_RASTA_INVERSE=off;ASAN_OPTIONS=detect_leaks=0")
     elseif(TOOLKIT STREQUAL "WMAKER")
         target_sources(native_classic_control_tests PRIVATE native_wmaker_control_checks.cpp)
-        set_tests_properties(native_classic_control_tests PROPERTIES ENVIRONMENT
+        set_tests_properties(native_classic_control_tests native_file_dialog_tests PROPERTIES ENVIRONMENT
             "ASAN_OPTIONS=fast_unwind_on_malloc=0;LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan-wmaker-suppressions.txt")
     else()
-        set_tests_properties(native_classic_control_tests PROPERTIES ENVIRONMENT
+        set_tests_properties(native_classic_control_tests native_file_dialog_tests PROPERTIES ENVIRONMENT
             "ASAN_OPTIONS=fast_unwind_on_malloc=0;LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan-motif-suppressions.txt")
     endif()
 endif()
