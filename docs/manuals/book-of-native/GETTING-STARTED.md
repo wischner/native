@@ -130,11 +130,11 @@ cmake -S . -B build/cmake
 cmake --build build/cmake --target docker-openlook
 ```
 
-`docker-openlook` builds `native-openlook-sdk:2` first. It layers the desktop
-menu spacing patch over pinned SDK 1.4.0 / OpenLook v0.5.0. Reconfiguration
-migrates stock `latest` and `1.4.0` image defaults; custom selections remain
-intact. Restart F5
-or standalone sessions after rebuilding to load the matching XView and olwm.
+`docker-openlook` builds `native-openlook-sdk:2` first. It applies menu-spacing,
+button-caption and text-scroll-bounds patches over pinned SDK 1.4.0 /
+OpenLook v0.5.0. Reconfiguration migrates stock `latest`, `1.4.0` and SDK 1
+image defaults; custom selections remain intact. Restart F5 or standalone
+sessions after rebuilding to load the matching XView, OLGX and olwm.
 
 Build the Window Maker target backed by WINGs:
 
@@ -421,8 +421,11 @@ The existing Vision F5 launch configurations continue to start Vision.
 backend's normal session and retain its sibling `retro-terminal/` font assets.
 See the [walkthrough](../programming-native/22-TOOLBARS-AND-PROPERTIES.md#new-feature-acceptance-window).
 
-OPEN LOOK SDK 2 also applies `scripts/linux/openlook/button-caption.patch`: ordinary
-OLGX push-button captions are centered within their requested width, including
-native dialog buttons. Menu rows and menu-mark buttons retain their alignment.
-Deploy the matching XView and OLGX libraries together. Native buttons remain
-XView controls (N); this changes the toolkit renderer, not application painting.
+## Acceptance checks
+
+[UAT](../../uat/README.md) follows builds and automated regressions on the
+matching desktop. Run `vision --uat-tables` for table/header scenarios and
+`vision --uat-files <directory>` for open/save/folder filters and presentation.
+Prepare a revision-stamped checklist with
+`python3 scripts/uat/run.py --backend <backend>`. A passing build or automated
+fixture does not mark these manual scenarios passed.

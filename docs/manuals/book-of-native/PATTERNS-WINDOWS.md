@@ -438,14 +438,17 @@ Adapters that append a suffix after native selection use
 `detail::complete_file_save()` to confirm replacement at the final path. It
 retains a lifetime guard around the nested native confirmation; a declined
 replacement completes as cancellation. Backends that complete names before
-their native confirmation retain that path.
+their native confirmation retain that path. Athena and SDL2 use the shared
+`detail::add_default_extension()` helper before checking their destination;
+they do not launch Zenity or KDialog processes.
 
 Use the close signal instead of assuming completion occurs before or after
-`show()` returns. Windows, GEM, WINGs, and Linux desktop chooser processes are
-synchronous; AppKit and Haiku panels and the Motif widget complete through
+`show()` returns. Windows, GEM, WINGs, Athena and SDL2 use synchronous chooser loops;
+GTK, AppKit and Haiku panels and the Motif/XView widgets complete through
 their native event dispatch. Both forms produce the same signal and result.
 
-The backend selection follows native facilities: Windows Common Item Dialogs,
+The backend selection follows native facilities: GTK `GtkFileDialog`,
+Windows Common Item Dialogs,
 AppKit `NSOpenPanel`/`NSSavePanel`, Haiku `BFilePanel`, Motif
 `XmFileSelectionBox`, XView `File_chooser`, WINGs
 `WMOpenPanel`/`WMSavePanel`. GEM uses the SDK extended open/save/directory selectors, with SDK-owned
@@ -454,7 +457,7 @@ a browser made entirely from Athena widgets, with modal input grabs.
 SDL2 consistently presents Native's themed C++ filesystem browser for open, save, and
 folder modes, then restores its owner after either result.
 
-Some selectors expose fewer options. The Xaw fallback, Motif, XView, WINGs,
+Some selectors expose fewer options. Athena, SDL2, Motif, XView, WINGs,
 and GEM return one path even when multiple selection was requested. AppKit
 and Haiku keep their standard overwrite safeguards even if confirmation was
 disabled. These are conservative native degradations, not separate public

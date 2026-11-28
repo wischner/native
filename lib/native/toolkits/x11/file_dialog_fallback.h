@@ -1,6 +1,6 @@
 //
-// Declares the Athena file chooser used when no Linux desktop chooser
-// process is installed. The implementation remains backend-private.
+// Declares the native Athena file chooser and its modal session entry.
+// The implementation remains backend-private.
 //
 // MIT License (see: LICENSE)
 // Copyright (C) 2026 Tomaz Stih

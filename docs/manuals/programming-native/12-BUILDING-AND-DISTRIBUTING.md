@@ -136,9 +136,10 @@ The Docker image supplies build dependencies only. It does not make its shared
 libraries appear on an end user's machine.
 
 OPEN LOOK uses local `native-openlook-sdk:2`, built automatically by
-`docker-openlook-sdk` from pinned SDK 1.4.0 / OpenLook v0.5.0 plus the blank
-menu-spacing patch. Use its matching XView/OLGX runtime libraries and fonts when deploying; rebuilding Native alone does not
-upgrade an installed toolkit. F5 and standalone Docker sessions use the same
+`docker-openlook-sdk` from pinned SDK 1.4.0 / OpenLook v0.5.0 plus menu-spacing,
+button-caption and text-scroll-bounds patches. Use matching XView/OLGX runtime
+libraries and fonts when deploying; rebuilding Native alone does not upgrade
+an installed toolkit. F5 and standalone Docker sessions use the same
 versioned image. Reconfigure existing control trees to migrate the
 stock image defaults, then rebuild and restart sessions.
 
@@ -148,7 +149,7 @@ stock image defaults, then rebuild and restart sessions.
 | --- | --- | --- |
 | Linux GTK Wayland | Executable and assets | Compatible GTK 4.14/GtkSourceView, GLib/GIO, Pango/Cairo, fonts, themes/icons, image/compiler runtimes and a Wayland session |
 | elementary OS | Executable and assets | GTK Wayland runtime above, Granite 7 and required GSettings schemas, including `org.gnome.desktop.interface` |
-| Linux X11 | Executable and assets | X11, Xaw7, Xt, pixman, Xrandr, PNG/JPEG, and GCC runtime; optional Zenity or KDialog desktop integration |
+| Linux X11 | Executable and assets | X11, Xaw7, Xt, pixman, Xrandr, PNG/JPEG, and GCC runtime; in-process Athena file chooser |
 | Linux SDL2 | Executable and assets | SDL2, X11, PNG/JPEG, GCC runtime; SDL2_ttf, Fontconfig configuration and installed fonts for scalable stock text |
 | Linux OpenMotif | Executable and assets | Xm, Xt, X11, PNG/JPEG, and GCC runtime |
 | Linux OPEN LOOK | Executable and assets | XView, OLGX, libtirpc, X11/Xrandr, PNG/JPEG, and GCC runtime |
@@ -256,8 +257,6 @@ The target system must provide:
 - The compatible X11, Xaw7, Xt, pixman, and Xrandr shared libraries.
 - The common libpng, zlib, libjpeg, and compiler runtime libraries.
 - A working X server and desktop session.
-- Optionally `zenity` or `kdialog` for a desktop-integrated file chooser;
-  the Xaw chooser remains available without either helper.
 
 The Athena backend uses native Xaw menu, button, check, radio, list, and text
 widgets. Those widget libraries are runtime requirements, not code copied into
@@ -369,12 +368,11 @@ The target system must provide:
 - Fontconfig configuration and usable installed or bundled sans/monospace
   fonts for scalable stock text; retain licenses for bundled fonts.
 - The common libpng, zlib, libjpeg, and compiler runtime libraries.
-- Optionally `zenity` or `kdialog` for desktop-integrated file dialogs.
 
-An application that requires usable SDL2 file dialogs must declare or bundle
-one of those helper programs. Without either helper, `show()` completes the
-dialog as cancelled and restores owner input; missing optional integration is
-not an exception.
+SDL2 open, save and folder dialogs use Native's themed in-process filesystem
+browser. Do not bundle an external chooser helper: no Zenity/KDialog process is
+launched, and its absence does not cancel the dialog. Athena likewise uses its
+own Xaw browser. Both accept the shared normalized file-filter patterns.
 
 SDL selects its video driver at runtime. Full cross-application image
 clipboard support is available with the X11 driver. On another SDL video
@@ -1105,12 +1103,6 @@ auto bytes = output.encode(); // Same pack, for memory transport.
 atomic; parent directories must already exist. `resources::from_manifest(path)`
 exposes the same JSON compilation used by `rc`. The API does not export JSON
 manifests or unpack assets into directories.
-
-OPEN LOOK SDK 2 also applies `scripts/linux/openlook/button-caption.patch`: ordinary
-OLGX push-button captions are centered within their requested width, including
-native dialog buttons. Menu rows and menu-mark buttons retain their alignment.
-Deploy the matching XView and OLGX libraries together. Native buttons remain
-XView controls (N); this changes the toolkit renderer, not application painting.
 
 After automated checks, follow the [UAT phase](../../uat/README.md) on the
 matching desktop. OPEN LOOK builds, F5 and standalone execution use

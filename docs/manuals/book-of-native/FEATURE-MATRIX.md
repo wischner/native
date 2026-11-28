@@ -1,13 +1,28 @@
-Dialog compatibility follow-up (2026-11-15): unordered application canvases
-retain Tab/Shift+Tab for editing and navigation. SDL's file browser assigns
-explicit stops, skips its hidden location field, focuses the initial filename
-or file list, and activates focused buttons with Enter/Space. Enter in the
-location/name editors continues to navigate/accept. SDL also dispatches
-Enter/Space to focused buttons and Space to checks/radios outside file panels;
-its real-keyboard regression exercises activation and toggling. SDL message
-boxes preserve/wrap paragraphs, allow scrolling, and traverse their buttons.
-
 # Feature Matrix
+
+This document separates current implementation coverage from dated verification.
+Use [backend status](#backend-status), [core coverage](#core-feature-matrix)
+and [drawing coverage](#drawing-text-and-image-matrix) for the maintained surface;
+use the dated records for exact tested revisions, desktops and sanitizer scope.
+A “PASS” in an earlier run is not a claim that every later revision is clean.
+[Open issues](../../notes/BACKEND-OPEN-ISSUES.md) and [UAT](../../uat/README.md)
+track outstanding diagnostics and manual acceptance. Superseded suite counts
+are retained only as evidence, not repeated in the front-door manuals.
+
+## Documentation and unused-code cleanup (2026-11-28)
+
+Current coverage is consolidated above the dated evidence; retired lab/TODO,
+Wine and pre-implementation design notes are removed. Original UAT observations
+and active limitations remain. The unused Linux Zenity/KDialog adapter and
+Wine debugger launcher are removed; Athena and SDL2 retain their in-process
+choosers and use shared filename-extension completion without a behavior change.
+
+Validation: `docker-x11` and `docker-sdl2` builds pass. X11 core, filter API and
+native-runtime checks pass 3/3; SDL2 core, filter API, native-control and keyboard
+checks pass 4/4. All 21 complete tutorial programs pass GCC syntax checks in the
+SDL SDK. Local documentation links and all fourteen UAT IDs validate. Logs are
+`build/cleanup-{x11,sdl2}-{build,tests}.log` and `build/cleanup-doc-check.log`.
+This cleanup adds no new visual acceptance claim or other-platform runtime run.
 
 ## File and folder dialog audit (2026-11-28)
 
@@ -81,6 +96,17 @@ Windows and Haiku native desktop interaction was not run for this change.
 The later UAT follow-up above includes the user-authorized remote macOS build
 and focused AppKit runtime checks.
 
+
+## Dialog keyboard compatibility (2026-11-15)
+
+Dialog compatibility follow-up (2026-11-15): unordered application canvases
+retain Tab/Shift+Tab for editing and navigation. SDL's file browser assigns
+explicit stops, skips its hidden location field, focuses the initial filename
+or file list, and activates focused buttons with Enter/Space. Enter in the
+location/name editors continues to navigate/accept. SDL also dispatches
+Enter/Space to focused buttons and Space to checks/radios outside file panels;
+its real-keyboard regression exercises activation and toggling. SDL message
+boxes preserve/wrap paragraphs, allow scrolling, and traverse their buttons.
 
 ## OPEN LOOK canvas resize and Scrollbar focus (2026-11-25)
 
@@ -619,20 +645,6 @@ and all 19 CTests pass. CMake enables libc++ experimental threading support
 when the Apple SDK requires it. LLDB authorization is enabled; interactive breakpoint stops and automatic
 session shutdown after inferior exit have been verified on the VM.
 
-This chapter records what is implemented now and what is currently exercised in
-runtime checks. For the contracts and examples behind the drawing rows, see
-[Drawing Primitives](DRAWING-PRIMITIVES.md).
-
-Legend:
-
-- `Yes (tested)` = implemented and exercised in current workflow
-- `Yes (build tested)` = implemented and compiled in the current workflow,
-  without a runtime assertion for that behavior
-- `Yes (untested)` = implemented, not yet exercised in current workflow
-- `No (not run)` = not exercised by the current runtime workflow
-- `WIP` = still under development
-
-
 ## Disabled menu commands (2026-11-07)
 
 `main_menu::set_enabled`/`get_enabled` update commands silently without rebuilding
@@ -1051,211 +1063,64 @@ sound or physical-key acceptance from deterministic consumer/model tests.
 
 ## Backend status
 
-Every backend routes native window-close requests through the portable
-`app_wnd::request_close()` hook. SDL2 also routes application quit through it.
-Its default destroys the resource; overrides can keep the event loop alive
-during asynchronous save prompts. Real native cancellation/acceptance tests
-cover the adapter routes. Explicit destroy() forces resource teardown.
-SDL2 also composes panels, tabs, split views, accordions, and canvases in
-parent-depth order, preserving canvas pixels inside nested containers.
-Viewport changes clear the previous renderer clip so accelerated rendering
-preserves trailing tab strips. The 2026-10-06 four-edge pixel regression passes
-with software and desktop renderers, and the input-chrome gallery visually
-confirms the right-side labels and borders.
-All 11 SDL2 CTests pass under the Docker toolchain after this correction.
-Canvas input retains left/middle/right identity and captures drags through
-release, including motion outside the original surface. Dedicated SDL
-composition and input tests cover these paths. Software-renderer requests
-bypass accelerated initialization, and loop shutdown releases video while preserving independently owned audio
-peers.
-The 2026-09-06 SDL2 follow-up passes all nine CTests under the Docker
-toolchain, including the renderer-pixel, real SDL input, and close-policy
-regressions.
+All maintained selections have implementation and recorded runtime evidence;
+this is not a blanket clean-suite or visual-acceptance claim. The November 28
+[file-dialog audit](../../uat/runs/2026-11-28-file-dialogs.md) gives the latest
+all-target build and focused-test results. The earlier dated sections retain
+broader runs. No unspecified “other WIP ports” are part of the supported matrix.
 
-The 2026-10-21 GEMix correction accounts for the pinned hosted VDI's reversed
-monochrome index mapping and disables inversion for the entire 32-bit Rasta
-session. Absolute screenshot checks cover white paper and black borders in
-AES menus, title bars, window edges and Native's client. The framebuffer
-reader handles packed monochrome and RGBA output without calibrating away
-incorrect colors. The real viewer-close regression runs Vision through live
-GDB/MI, keeps MI stdin open while closing Rasta, and verifies termination of
-the owned debugger/server/inferior session. Command exit status is retained
-and viewer/server logs stay off MI stdout. Full suites pass 17/18 direct and
-18/19 proxy tests; the final menu-strip restoration assertion still fails
-on the pinned SDK, which leaves a blank AES menu strip after detachment.
-
-The 2026-10-21 macOS VM regressions cover text-field I-beams before editing,
-split-divider hover cursors, the composed Properties and Toolbars dialog,
-ruler marker updates from ordinary window motion, and button/check/radio
-theme pixels against live AppKit drawing in light/dark
-appearances with selected and disabled states. Child surface clipping keeps
-panel backgrounds from covering neighboring toolbar icons and labels.
-
-The 2026-09-05 macOS native-control audit replaces default portable drawing
-inside AppKit button/check/radio, table, outline, icon and accordion hosts.
-`native_mac_runtime_tests` verifies native rendering without entering the
-portable painter, retained derived-button drawing, native cell subviews and
-disclosure/selection actions. All six CTests pass on `leia`, including the
-now-registered collection runtime test, both normally and with address and
-undefined-behavior sanitizers. The gallery has been inspected in a desktop
-screenshot after enabling Screen Recording. Accessibility input now works;
-the live walkthrough reproduced an empty split view and overflowing tab pages.
-The fixes use native pane allocation and `NSTabViewItem` page hosts. Expanded
-regressions cover both split orientations, all tab placements and resizing,
-native grid toggling, virtual million-row scrolling and row-height reset.
-Tables use plain-style AppKit grids and native row views with stronger dynamic
-system-derived grid/stripe colors; native scroll state updates the portable
-viewport cache. Follow-up regressions cover upright image glyph pixels and
-straight-alpha text blending, single-open accordion scrollbar ownership and
-light/dark grid contrast. These three reported issues received targeted
-desktop checks; the earlier complete-gallery walkthrough remains incomplete.
-
-The 2026-09-05 OPEN LOOK follow-up exercises native radio exclusion,
-intrinsic button height, partial-exposure theme pixels, coalesced invalidation,
-editor keyboard/completion routing, chrome construction, resized list panes,
-and repeated modal/modeless teardown in `native_openlook_runtime_tests`.
-Tab regressions cover all four placements, page switching and several heights:
-native list borders stay inside the host, bottom pages meet the tab strip,
-and spare page space does not retain provisional list borders. Pixel checks
-verify separate splitter grip ribs in both orientations. The Tribblix
-visual checks also cover bottom/side joins and live dragging with the ribbed,
-unboxed splitter grip beside native scrollbars.
-`native_collection_runtime_tests` is also registered for OPEN LOOK. The tests
-run in the native Tribblix VM and the Docker XView build with ASan/UBSan.
-All six CTests pass in both environments; the focused OPEN LOOK regression
-also passes ten consecutive runs after the final tab-page repaint fix.
-Gallery walkthroughs use the VM and retain native left-aligned, fixed-height
-OPEN LOOK buttons; theme primitives use matching OLGX button/choice geometry.
-Explicit pane cleanup and deferred, callback-detached window destruction
-prevent stale XView handles during subsequent window openings. A centered
-painted grip marks the captured splitter, and both native lists reserve their
-scrollbars when resized. Editable combo fields use XView's display-width
-attribute so their underline does not extend beneath neighboring controls.
-Tab page switches repaint the new native items after old-page cleanup, with
-a pixel regression preventing blank content after switching in either direction.
-
-The 2026-09-05 X11 follow-up passes six CTests under a private Xvfb server.
-`native_x11_runtime_tests` checks pre-show graphics/theme lookup, full-row
-list selection before/after resize, full accordion geometry, idle repaint
-counts, collection/table borders, scrollbar separators, bottom-row coverage,
-growing/shrinking grid children, combo sizing, full-width popup placement,
-single-click native selection/text synchronization, pointer-hover highlighting,
-centered message buttons and parent-centered shells (including moved/off-screen
-and hidden-owner cases), all four open tab joins, individual menu borders
-without a full-width bar rule, and server-delivered two-pane separator movement with preserved
-child borders, vertical/zero-ratio native backing, monochrome collection pixels,
-dithered canvas images with unchanged source pixels and all four copied alert bitmaps. X11 collections
-display monochrome icons and white alternating rows; alerts use copied local
-monochrome artwork. `native_x11_scrollbar_tests` verifies actual Xaw widgets
-for tables, icon grids, trees and canvases, native middle-button dragging,
-horizontal ranges, million-row endpoints, signed canvas origins and hiding.
-Gallery checks run under monochrome TWM inside Xephyr and cover combo hover,
-table/accordion dragging, centered message buttons, the splitter grip and
-menu borders. Combo field text is vertically centred and unclipped at 1x and
-2x (checked 2026-10-18 in the input/chrome window); the backend works around
-libXaw's stale effective top margin after `SetValues`. Seven SDL2 CTests
-passed in the preceding review after the shared tab-text contrast correction.
-
-| Backend | Build path | Runtime status |
+| Backend | Build | Runtime / evidence |
 | --- | --- | --- |
-| Linux X11 | `docker-x11` | Yes (tested) |
-| Linux SDL2 | `docker-sdl2` | Yes (tested) |
-| Linux OpenMotif | `docker-openmotif` | Yes (tested) |
-| Linux OPEN LOOK/XView | `docker-openlook` + Docker Xephyr/olwm | Yes (tested) |
-| Linux Window Maker/WINGs | `docker-wmaker` + Docker Xephyr/Window Maker | Yes (tested) |
-| Linux GEMix | `docker-gemix` + local rasta | Yes (tested) |
-| Linux GEMix via gemd | `docker-gemix-gemd` + local rasta | Yes (tested) |
-| MS Windows (MinGW) | `docker-win` + native Windows 11 VM | Yes (tested) |
-| Haiku | `docker-haiku` + SSH deploy/run | Yes (tested) |
-| Apple | remote build and runtime checks | Yes (tested) |
-| Other toolkit ports | varies | WIP |
+| GTK Wayland | `docker-wayland` | Wayland/Weston; [GTK review](#gtk-wayland-and-elementary-os-2026-10-20) |
+| elementary | `docker-elementary` | Pantheon on `echo`; [VM note](../../notes/ELEMENTARY-VM-RUNTIME.md) |
+| X11/Athena | `docker-x11` | Xvfb and monochrome Xephyr/TWM; [native checks](#gtk4-and-x11-control-review-2026-10-22) |
+| SDL2 | `docker-sdl2` | SDL desktop and applicable dummy-driver checks; [control review](#sdl2-control-review-2026-10-22) |
+| Motif/CDE | `docker-openmotif` | Xvfb and nested CDE; native assertions and sanitizer outcomes are recorded separately |
+| OPEN LOOK | `docker-openlook` | SDK 2 / Xephyr / olwm; latest native file-dialog and full control-runtime checks pass |
+| Window Maker | `docker-wmaker` | SDK 1 / Xephyr / Window Maker; latest focused native file-dialog checks pass |
+| GEM direct | `docker-gemix` | Published SDK / Rasta, native input and framebuffer checks |
+| GEM via gemd | `docker-gemix-gemd` | Matching libgem/gemd / Rasta, separate transport checks |
+| Windows | `docker-win` | Native `whiskey` VM; [runtime note](../../notes/WINDOWS-VM-RUNTIME.md) |
+| Haiku | `docker-haiku` | Native `hotel` VM; [runtime note](../../notes/HAIKU-REMOTE-RUNTIME.md) |
+| macOS | Remote AppleClang / Apple SDK | `mike`; [runtime note](../../notes/MACOS-REMOTE-RUNTIME.md) |
+
+`docker-amiga-check` is a failing runtime qualification, not another UI backend.
 
 ## Core feature matrix
 
-| Feature | Linux X11 | Linux SDL2 | Linux OpenMotif | Linux OPEN LOOK | Linux Window Maker | Linux GEMix | MS Windows | Haiku | Apple | Other WIP ports |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Per-edge outer border flags | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (tested) | WIP |
-| Custom property dropdowns and value converters | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| Compact typed property grid | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| Four-edge toolbars, sticky groups, 16/24/32px icons | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | WIP |
-| Build through the current platform workflow | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (build tested) | WIP |
-| `app::run` startup path | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | WIP |
-| Screen detection | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| Exact-size file/directory PNG icons | Freedesktop + fallback (build tested) | Freedesktop + fallback (tested) | Freedesktop + fallback (build tested) | Freedesktop + fallback (build tested) | Freedesktop + fallback (build tested) | Freedesktop + fallback (build tested) | Shell + fallback (tested) | Tracker + fallback (build tested) | AppKit + fallback (tested) | WIP |
-| Typed special-directory detection | XDG/C++ (build tested) | XDG/C++ (tested) | XDG/C++ (build tested) | XDG/C++ (build tested) | XDG/C++ (build tested) | XDG/C++ (build tested) | Known Folders (tested) | `find_directory` (build tested) | Foundation (tested) | WIP |
-| Main window create/show | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | WIP |
-| Top-level window icon (`app_wnd::set_icon`) | EWMH + Xt pixmap (tested) | `SDL_SetWindowIcon` (build tested) | EWMH + Xt pixmap (build tested) | XView `FRAME_ICON` (tested) | WINGs miniwindow + EWMH (build tested) | Window: cached only; desktop program icon via `native_add_program_icon` (build tested) | `WM_SETICON` (build tested) | Cached only; no window icon (untested) | Main window sets Dock image (untested) | GTK Wayland/elementary: cached only (untested) |
-| Iconified-window label (`app_wnd::set_icon_text`) | Xt `iconName` + EWMH (tested) | Cached only (build tested) | Xt `iconName` + EWMH (build tested) | XView `ICON_LABEL` + EWMH (tested) | WINGs miniwindow title + EWMH (build tested) | Cached only (build tested) | Cached only (build tested) | Cached only (build tested) | `miniwindowTitle` (untested) | GTK Wayland/elementary: cached only (build tested) |
-| Central non-const lifecycle and visible-state contract | Yes (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (untested) | WIP |
-| Independent owned `modeless_wnd` | Yes (tested) | Yes (tested) | Yes (build tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (build tested) | Yes (untested) | WIP |
-| Owner-blocking, focus-taking `modal_wnd` | Yes (tested) | Yes (tested) | Yes (build tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| Nested modal stack and `dialog_result` | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| Standard `open_file_dialog` | Desktop/Xaw (tested) | Themed C++ browser (tested) | Motif (build tested) | XView (tested) | WINGs (tested) | AES (tested) | Common Item Dialog (tested) | BFilePanel (build tested) | NSOpenPanel (untested) | WIP |
-| Standard `save_file_dialog` | Desktop/Xaw (tested) | Themed C++ browser (tested) | Motif (build tested) | XView (tested) | WINGs (tested) | AES (tested) | Common Item Dialog (build tested) | BFilePanel (build tested) | NSSavePanel (untested) | WIP |
-| Standard `directory_dialog` | Desktop/Xaw (build tested) | Themed C++ browser (tested) | Motif (build tested) | XView (build tested) | WINGs (build tested) | AES (build tested) | Common Item Dialog (build tested) | BFilePanel (build tested) | NSOpenPanel (untested) | WIP |
-| Standard one-to-three-button `message_box` | Athena (build tested) | Themed modal with embedded PNG badges (tested) | Motif (build tested) | XView (build tested) | WINGs alert with embedded PNG badge and title (tested) | AES (build tested) | Win32 (build tested) | BAlert (build tested) | NSAlert (untested) | WIP |
-| Paint event (`on_wnd_paint`) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| Mouse move | Yes (tested) | Yes (tested) | Yes (untested) | Yes (untested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| Mouse button press/release | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| Mouse wheel | Yes (tested) | Yes (tested) | Yes (untested) | Yes (untested) | Yes (untested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| Arrow, I-beam, crosshair, and four resize mouse cursors | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Resize crosshair fallback (build tested) | Yes (build tested) | Yes (build tested) | Diagonal crosshair fallback (build tested) | WIP |
-| Native/emulated `check` control | Yes (build tested) | Yes (tested) | Yes (build tested) | XView (tested) | WINGs (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | NSButton (tested) | WIP |
-| Native/emulated sibling-exclusive `radio` control | Yes (build tested) | Yes (tested) | Yes (build tested) | XView (tested) | WINGs (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | NSButton (tested) | WIP |
-| Native/emulated single-selection `list` control | Yes (build tested) | Yes (build tested) | Yes (build tested) | XView (tested) | WINGs (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | WIP |
-| `list_box` compatibility name | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | WIP |
-| Selection-only/editable `combo_box` | Athena (build tested) | Themed (tested) | XmComboBox (build tested) | XView composite (build tested) | WINGs centered inset-arrow composite (tested) | Themed (tested) | COMBOBOX (build tested) | Native-control composite, below-field popup (tested) | NSComboBox (untested) | WIP |
-| Non-client rulers and status bars | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| Non-client tab strips (shared painting) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| Shared painted `password_edit` secret field | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| Structural `panel` container | Xaw `Form` child (build tested) | Emulated nested region (tested) | `XmForm` child (build tested) | XView Panel (build tested) | WINGs flat frame (build tested) | GEM themed region (build tested) | Child HWND, control-host brush (build tested) | Child `BView` container (build tested) | Child `NSView` container (build tested) | WIP |
-| Paintable `canvas` surface | Athena drawable host (build tested) | Emulated nested region (tested) | Motif `XmDrawingArea` (build tested) | XView Panel with paint window (build tested) | WINGs flat frame (build tested) | GEM offset region (build tested) | Child HWND (build tested) | Child `BView` (build tested) | Child `NSView` (build tested) | WIP |
-| Canvas 32-bit content bounds, clamping, and themed arrow/trough/thumb scrollbars | Portable (tested) | Portable (tested) | Portable (tested) | Portable (tested) | Portable (tested) | Portable (tested) | Portable (tested) | Portable (tested) | Portable (build tested) | WIP |
-| Single/multiple-mode `accordion` | Athena themed host (tested) | Emulated themed host (tested) | Motif themed host (tested) | XView/OLGX host (tested) | WINGs themed host (tested) | GEM themed host (tested) | Composite HWND (tested) | Native-look BView (tested) | NSStackView + disclosures (tested) | WIP |
-| Borrowed-page four-edge `tab_view`, framed or strip-only | Athena directional host (build tested) | Edge-aligned emulated directional host (tested) | `XmNotebook`, rotated side labels, native separator (build tested) | XView/OLGX directional host (build tested) | `WMTabView` framed top, WINGs-matched directional/strip-only fallback (tested) | GEM directional host (tested) | Win32 classic tab control (four-edge pages tested; strip-only build tested) | `BTabView` on all four sides with native rotated labels (tested) | `NSTabView` + `NSTabViewItem` (four-edge pages tested; strip-only build tested) | WIP |
-| Wrapping, scrolling `icon_view` | Athena themed grid (tested) | Emulated themed grid (tested) | Spatial XmContainer (tested) | XView/OLGX grid (tested) | WINGs themed grid (tested) | GEM themed grid (tested) | WC_LISTVIEW (tested) | Native-look BView grid (tested) | NSCollectionView (tested) | WIP |
-| Classic hierarchical `tree_view` | Athena themed tree (build tested) | Emulated themed tree (tested) | XmContainer outline for both presentations (tested) | XView/OLGX tree (build tested) | WINGs themed tree (build tested) | GEM themed tree (tested) | WC_TREEVIEW (build tested) | BOutlineListView (tested) | NSOutlineView (native cells tested) | WIP |
-| Virtual multi-column `table_view` | Athena themed table (tested) | Emulated themed table (tested) | Unified Motif-themed viewport and native scrollbars (tested) | XView/OLGX table (tested) | WINGs themed table (tested) | GEM themed table (tested) | Report ListView/owner data (tested) | BColumnListView plus virtual fallback (tested) | NSTableView (tested) | WIP |
-| UTF-8 source `code_edit` with gutter and overlays | Athena themed host (tested) | Emulated themed host (tested) | Motif themed host (tested) | XView/OLGX host (tested) | WINGs themed host (tested) | GEM themed host (build tested) | Custom themed HWND (tested) | Native-look BView (tested) | Native-look NSView (tested) | WIP |
-| Two-pane `split_view` | Xaw `Paned` (tested) | Emulated host (tested) | `XmPanedWindow` (tested) | XView pane host (tested) | `WMSplitView` with pane notifications (tested) | GEM host (tested) | Win32 splitter host (build tested) | `BSplitView` (tested) | `NSSplitView` (geometry and native divider notifications tested) | WIP |
-| Typed UTF-8 text clipboard | Yes (build tested) | Yes (tested) | Yes (build tested) | XView Selection (tested) | WINGs Selection (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| Lossless RGBA image clipboard | PNG selection (build tested) | X11 PNG (build tested), fallback (tested) | PNG selection (build tested) | PNG selection (build tested) | PNG selection (build tested) | AES PNG plus standard IMG scrap (build tested) | PNG/DIBV5 (build tested) | PNG MIME (build tested) | PNG/TIFF (untested) | WIP |
-| Native/emulated single-line `text_edit` | Athena (build tested) | Shared selection palette and bounds-clamped scrolling (tested) | Motif (build tested) | XView Panel (tested) | WMTextField (tested) | Yes (tested) | EDIT (build tested) | BTextView (build tested) | NSTextField (untested) | WIP |
-| Native/emulated multiline `text_edit` | Athena (build tested) | Yes (build tested) | Motif (build tested) | XView Panel (tested) | WMText (build tested) | Yes (tested) | EDIT (build tested) | BTextView (build tested) | NSTextView (untested) | WIP |
-| Live complete-value validation | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| Direct and keyboard copy/cut/paste | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| `vision` build | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (build tested) | WIP |
-| `vision` runtime | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | No (not run) |
+“Implemented” describes available code, not exhaustive runtime acceptance.
+The [native/custom audit](../../notes/CUSTOM.md) maintains per-control,
+per-backend widget choices and custom-paint reasons. This coverage table includes
+GTK and elementary alongside the classic toolkits and platform backends.
+
+| Feature | Implementation coverage | Differences / authoritative contract |
+| --- | --- | --- |
+| Application, window and modal lifecycle | All maintained backends | [Windows](PATTERNS-WINDOWS.md); native close requests use the portable close hook, explicit destroy forces teardown |
+| Buttons, menus, fields, choice controls and validation | All maintained backends | Native widgets where available; [input/chrome](PATTERNS-INPUT-DIALOGS-WINDOW-CHROME.md) |
+| Open, save and folder dialogs | All maintained backends | Named choices versus union masks, multiple-selection limits and native panel kinds: [file audit](../../uat/runs/2026-11-28-file-dialogs.md) |
+| Trees, icons, accordions and table models | All maintained backends | [Trees](PATTERNS-TREE-VIEW.md), [tables](PATTERNS-TABLE-VIEW.md); application sorts data, adapters report header gestures |
+| Panels, canvases, scrolling and nested layout | All maintained backends | [Surfaces](PATTERNS-PANELS-AND-CANVASES.md); native versus shared scrollbar/painting paths |
+| Tabs, splits and docking | All maintained backends | [Split/tab lifecycle](PATTERNS-SPLIT-VIEWS-AND-TABS.md); unresolved geometry assertions remain in the issue register |
+| Settings, pickers, toolbars and typed properties | All maintained backends | [Application chapters 21–22](../PROGRAMMING-NATIVE.md); optional imagery and calendar styling follow native capabilities |
+| UTF-8 editing and clipboard API | All maintained backends | [Editing](PATTERNS-CLIPBOARD-TEXT-EDITING.md); GEM physical text input is ASCII-only; [source editor](PATTERNS-CODE-EDIT.md) selects native or shared paths |
+| File icons, special folders, resources and configuration | All maintained backends | Native lookup with explicit fallbacks; [resources](RESOURCES.md), [configuration](CONFIGURATION.md) |
+| Window icons and iconified labels | Backend-specific native publication or cached request | [Window icon audit](#top-level-window-icons-2026-11-25); GEM uses a desktop program resource |
+| Keyboard, workers, PCM and child processes | All maintained backends with capability/runtime prerequisites | [Background services](PATTERNS-BACKGROUND-SERVICES.md); audible/device acceptance is separate |
+| Pointer capture | SDL relative capture; X11-family/Windows drag capture; others report unavailable | [Pointer contract](PATTERNS-WINDOWS.md); no raw-motion guarantee |
 
 ## Drawing, text, and image matrix
 
-| Feature | Linux X11 | Linux SDL2 | Linux OpenMotif | Linux OPEN LOOK | Linux Window Maker | Linux GEMix | MS Windows | Haiku | Apple | Other WIP ports |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gpx` ink/paper/pen/font state and clipping | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| `gpx_wnd`: clear, line, outlined/filled rectangle | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| `gpx_wnd`: UTF-8 text drawing | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| `gpx_wnd`: complete-image drawing | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| Scoped `gpx` state restoration | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | WIP |
-| Ellipse, polyline, and polygon drawing | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | WIP |
-| Bounded aligned/ellipsized UTF-8 text | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | WIP |
-| Cropped/scaled nearest or linear RGBA images | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | WIP |
-| `gpx_img`: clear, line, outlined/filled rectangle | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| `gpx_img`: UTF-8 text drawing | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (upright glyph and partial-alpha pixels tested) | WIP |
-| `gpx_img`: image-to-image drawing | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (untested) | WIP |
-| `img`: owned RGBA storage and direct pixel access | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | Yes (tested) | WIP |
-| Six semantic stock-font roles | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (tested) | WINGs (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| Installed-font enumeration and portable descriptions | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| Portable font creation from file or copied memory | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| Font, text-run, and Unicode-character measurement | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | WIP |
-| PNG file load/save and memory decode/encode | libpng (tested) | libpng (tested) | libpng (tested) | libpng (tested) | libpng (tested) | libpng (tested) | GDI+ (tested) | Translation Kit (build tested) | ImageIO (tested) | WIP |
-| JPEG file load/save and memory decode/encode | libjpeg (tested) | libjpeg (tested) | libjpeg (tested) | libjpeg (tested) | libjpeg (tested) | libjpeg (tested) | GDI+ (tested) | Translation Kit (build tested) | ImageIO (tested) | WIP |
-| `theme` factory, metrics, palette, and state preservation | Yes (tested) | Yes (tested) | Yes (tested) | OLGX (tested) | WINGs (tested) | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | WIP |
-| Themed button drawing | Yes (tested) | Yes (tested) | Yes (tested) | OLGX (tested) | WINGs (tested) | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | WIP |
-| Themed check/radio drawing | Yes (build tested) | Yes (tested) | Yes (build tested) | OLGX (tested) | WINGs (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (tested) | WIP |
-| Staged control, window, panel, and splitter owner drawing | Yes (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | Yes (tested) | Yes (build tested) | Yes (untested) | WIP |
-| Themed menu bar/title/item/popup drawing | Yes (tested) | Yes (tested) | Yes (tested) | OLGX (build tested) | WINGs (tested) | Yes (tested) | Yes (tested) | Yes (untested) | Yes (tested) | WIP |
-| Themed complete-list and list-item drawing | Yes (build tested) | Yes (build tested) | Yes (build tested) | OLGX (tested) | WINGs (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (build tested) | WIP |
-| Themed editable-text frame drawing | Yes (build tested) | Yes (tested) | Yes (build tested) | OLGX (build tested) | WINGs (tested) | Yes (tested) | Yes (build tested) | Yes (build tested) | Yes (untested) | WIP |
-| Semantic surfaces, selection, focus, disclosure, separators, and scrollbar parts | Yes (build tested) | Yes (tested) | Yes (build tested) | OLGX (build tested) | WINGs (build tested) | Yes (build tested) | Yes (build tested) | BControlLook/palette (build tested) | AppKit/palette (build tested) | WIP |
+| Feature | Implementation coverage | Differences / evidence |
+| --- | --- | --- |
+| Geometry, RGBA images and scoped graphics state | All maintained backends | [Drawing primitives](DRAWING-PRIMITIVES.md) and [painting](PATTERNS-PAINTING.md) |
+| Shapes, paths, clipping, bounded/aligned text, image composition | All maintained backends | Backend drawing adapters retain clipping and frame boundaries |
+| Stock fonts, installed-font lookup and portable file/memory fonts | All maintained backends | [Fonts](PATTERNS-FONTS.md); SDL stock fallback depends on SDL2_ttf/Fontconfig/runtime fonts |
+| PNG and JPEG | libpng/libjpeg on Linux; native codecs on Windows, Haiku and Mac | [Drawing primitives](DRAWING-PRIMITIVES.md) |
+| Eager resize and dither | Shared implementation on all backends | [Image filters](DRAWING-PRIMITIVES.md#resize-and-dither) |
+| Theme primitives and staged owner drawing | All maintained backends | [Theme adaptation](PATTERNS-THEME.md); native control composition is separate from library painting |
+| CPU programmable image profile | All maintained backends, including GEM | [Image shaders](PATTERNS-IMAGE-SHADERS.md); bounded execution, no GPU claim |
+| Optional GLSL profile | Private OpenGL adapters on Linux, Windows, Mac and Haiku; unavailable on GEM | Live capability checks; Windows VM skips without desktop OpenGL, Haiku uses optional OSMesa softpipe |
+| GEM colour presentation | BGRA SDK presenter on direct and gemd transports | [Composition limits](PATTERNS-PAINTING.md#gem-colour-composition); monochrome path retained |
 
 ## Notes
 
@@ -1283,7 +1148,7 @@ passed in the preceding review after the shared tab-text contrast correction.
   portable owner graph; backends avoid native grouping that would force
   modeless windows permanently above their owners.
 - `open_file_dialog`, `save_file_dialog`, and `directory_dialog` adapt every native chooser to the
-  same `modal_wnd` session and `dialog_result` contract. Windows, AppKit,
+  same `modal_wnd` session and `dialog_result` contract. GTK, Windows, AppKit,
   Haiku, Motif, XView, WINGs, and GEM use their standard panels. Athena
   uses its native Xaw browser with parent-centered modal placement. SDL2 consistently
   uses its compact library-owned themed C++ filesystem browser for open, save,
@@ -1301,7 +1166,7 @@ passed in the preceding review after the shared tab-text contrast correction.
   The other backends use their toolkit alert APIs. Rulers and status bars are host-owned non-client strips
   that consume `wnd::get_client_bounds()`. Windows maps status parts to
   `STATUSCLASSNAME`; other current backends paint their active theme roles.
-- The Xaw fallback, SDL2 browser, Motif, XView, WINGs, and GEM file selection
+- The Athena and SDL2 browsers, Motif, XView, WINGs, and GEM file selection
   are single-path.
   AppKit and Haiku preserve their native overwrite safeguards. These older or
   mandatory native behaviors are conservative reductions of optional public
@@ -1316,16 +1181,16 @@ passed in the preceding review after the shared tab-text contrast correction.
   ListView with owner data for virtual models, macOS uses `NSTableView`, and
   OpenMotif uses the same Motif-themed viewport with native scrollbars for
   both data modes; `XmContainer` remains the native tree/icon peer.
-  Other toolkit ports request only viewport rows through their native-look
-  table hosts. Every adapter fills unused width with the final visible column
+  GTK uses native columns for stock tables and shared Cairo painting for
+  grouped/custom modes. Other toolkit hosts also request viewport rows lazily. Every adapter fills unused width with the final visible column
   by default; library-painted hosts also fill the header corner above the
   vertical scrollbar, normally fit complete final-page rows, and give arrow
   buttons and gripped thumbs matching raised relief.
 - `code_edit` keeps UTF-8 source, line indexes, undo records, style runs,
   diagnostics, and markers in the portable document. Every backend hosts the
-  library-painted gutter and text presentation with its own theme palette and
-  routes native focus, pointer, keyboard, text-input, and clipboard events
-  back to that document. Lexers, completion providers, debuggers, and optional
+  source presentation and routes native focus, pointer, keyboard, text-input,
+  and clipboard events back to that document. GTK uses GtkSourceView for stock
+  editing; custom/derived editing selects the shared presentation path. Lexers, completion providers, debuggers, and optional
   session sidecars remain application-owned.
 - Accordion and custom icon-grid backends compose reusable theme surfaces,
   selection, focus, compact disclosure, separator, and classic scrollbar

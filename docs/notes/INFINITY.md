@@ -234,7 +234,7 @@ on Linux, Windows, macOS and Haiku, with current lifecycle/capability limits
 recorded in [ADJUST.md](../ADJUST.md). Haiku uses optional Mesa OSMesa software
 rendering; the configured Mesa 22.0.5 VM requires GALLIUM_DRIVER=softpipe.
 Foreign Mesa bindings must be released before Native GLSL activation.
-See [the design review](MOUSE-AND-SHADERS-REVIEW.md),
+See [the implemented shader design](../manuals/book-of-native/PATTERNS-IMAGE-SHADERS.md),
 [mouse tutorial](../manuals/programming-native/02-PAINTING-AND-INPUT.md), and
 [shader tutorial](../manuals/programming-native/20-IMAGE-SHADERS.md).
 

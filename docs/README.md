@@ -22,3 +22,8 @@ construction sequence. For implementing the library, use the
 
 The [repository contributor brief](../AGENTS.md) maps maintained documents and
 states when an implementation change requires a documentation refresh.
+
+Current behavior lives in the manuals; dated test evidence lives in the feature
+matrix and UAT reports. The backend issue register contains remaining limits,
+not a second implementation history. Superseded proposals, retired workflow
+notes and empty source inventories are retained in Git history.

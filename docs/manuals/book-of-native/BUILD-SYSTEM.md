@@ -992,18 +992,23 @@ caller's responsibility. The older default cache value migrates automatically.
 The existing narrow font-cache LSan suppressions are unchanged: the native-only
 allocation fixture still reports Xft/Fontconfig shutdown retention without them.
 
-OPEN LOOK SDK 2 also applies `scripts/linux/openlook/button-caption.patch`: ordinary
-OLGX push-button captions are centered within their requested width, including
-native dialog buttons. Menu rows and menu-mark buttons retain their alignment.
-Deploy the matching XView and OLGX libraries together. Native buttons remain
-XView controls (N); this changes the toolkit renderer, not application painting.
-
 The WINGs image also applies `wings-file-filters.patch`: its native file panels
-match the caller's alternatives in both open and save modes and refresh cached
-root rows before presentation. OPEN LOOK SDK 2 applies `text-scroll-bounds.patch`
-to bound native text scrolling in narrow file-chooser fields. The SDK-only
-`native_openlook_allocation_tests_4` regression shrinks and regrows such a field.
-Rebuild through the existing Docker targets to refresh these local SDK images.
+match all supplied alternatives in open and save modes, refreshing cached root
+rows before presentation. Rebuild through `docker-wmaker` after SDK changes.
+
+### OPEN LOOK SDK control repairs
+
+`native-openlook-sdk:2` applies the menu-spacing, button-caption and
+text-scroll-bounds patches in `scripts/linux/openlook/`. Ordinary OLGX button
+captions are centered within their requested width; menu rows and menu-mark
+buttons retain their alignment. Text scrolling stays within native string and
+font bounds when file-chooser fields narrow. The SDK-only
+`native_openlook_allocation_tests_4` regression shrinks and regrows a field.
+Rebuild through `docker-openlook`, then restart sessions so XView and OLGX
+load together. Controls retain native XView rendering and input.
+
+Existing control trees using `native-openlook-sdk:1` migrate to SDK 2;
+the OPEN LOOK F5 launch uses SDK 2, matching builds and standalone runs.
 
 ## UAT phase
 
@@ -1015,10 +1020,17 @@ ranks without starting a desktop. It does not replace the eight interactive
 `scripts/uat/run.py --check` validates IDs and `--backend <id>` creates a
 revision-stamped NOT RUN checklist under `build/uat/`.
 
-Existing control trees using `native-openlook-sdk:1` now migrate to SDK 2;
-the OPEN LOOK F5 launch also uses SDK 2, matching builds and standalone runs.
 `python3 scripts/docs/check.py` includes UAT scenario ID validation.
 
 [File-dialog UAT](../../uat/FILE-DIALOGS.md) uses `vision --uat-files <directory>`
 and complements the original table scenarios. Automated results are retained
 in the [file-dialog audit](../../uat/runs/2026-11-28-file-dialogs.md).
+
+### Repository housekeeping
+
+Generated documentation programs and check logs belong under root `build/`.
+Python bytecode caches are ignored and must not be committed. The Windows
+runtime/debugger path is the native VM workflow; Wine is used only by the SDK
+metadata generator, not by a separate application debugger launcher. X11 and
+SDL2 file choosers use their own in-process browsers and compile no external
+Zenity/KDialog chooser adapter.

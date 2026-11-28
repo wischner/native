@@ -1,6 +1,6 @@
 //
-// Implements the native Athena fallback used when a Linux desktop
-// chooser is not installed. Every visible control is an Xaw widget.
+// Implements the native Athena file chooser and modal input handling.
+// Every visible control is an Xaw widget.
 //
 // MIT License (see: LICENSE)
 // Copyright (C) 2026 Tomaz Stih
@@ -32,7 +32,7 @@
 #include <bindings.h>
 
 #include "../../file_filter_match.h"
-#include "../../platforms/linux/file_dialog_process.h"
+#include "../../file_dialog_accept.h"
 #include "file_dialog_fallback.h"
 #include "globals.h"
 #include "window_position.h"
@@ -245,7 +245,7 @@ namespace
                 return;
             }
         } else {
-            path = ::linux::add_default_extension(
+            path = native::detail::add_default_extension(
                 path.string(), state->default_extension);
             const fs::path parent = path.parent_path().empty()
                                         ? state->directory

@@ -1291,3 +1291,8 @@ text scrolling. GEM remains **N**, accepting the union of every filter group.
 Athena remains native-widget **H**; SDL retains its approved **C** browser.
 Shared semicolon normalization changes no rendering layer. See the
 [file-dialog audit](../uat/runs/2026-11-28-file-dialogs.md) for verified scope.
+
+File-dialog cleanup (2026-11-28): Athena remains **N/H** and SDL2 remains **C**.
+Their choosers run inside Native; the unused Zenity/KDialog process adapter is
+removed, and filename suffix completion uses the shared internal helper.
+No external desktop helper is required by either chooser.

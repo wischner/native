@@ -19,7 +19,7 @@
 #include <native/filesystem.h>
 
 #include "../../file_filter_match.h"
-#include "../../platforms/linux/file_dialog_process.h"
+#include "../../file_dialog_accept.h"
 
 namespace
 {
@@ -500,7 +500,7 @@ namespace linux::sdl2
                 return true;
             }
         } else {
-            path = linux::add_default_extension(
+            path = native::detail::add_default_extension(
                 path, _default_extension);
             _name.set_text(path.filename().string());
             if (!path_is_directory(path.parent_path())) {

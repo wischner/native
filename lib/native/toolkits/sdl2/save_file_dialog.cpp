@@ -7,7 +7,7 @@
 
 #include <native/save_file_dialog.h>
 
-#include "../../platforms/linux/file_dialog_process.h"
+#include "../../file_dialog_accept.h"
 #include "globals.h"
 
 namespace native
@@ -29,7 +29,7 @@ namespace native
                     get_confirm_overwrite(),
                     paths) &&
                 !paths.empty()) {
-                paths.front() = linux::add_default_extension(
+                paths.front() = native::detail::add_default_extension(
                     paths.front(), get_default_extension());
                 this->on_native_accept(paths);
             } else {

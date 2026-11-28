@@ -284,6 +284,10 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 
 ### OPEN LOOK backend
 
+- `scripts/linux/openlook/button-caption.patch` centers ordinary native OLGX
+  button captions while retaining menu-row alignment. Deploy matching XView
+  and OLGX libraries together through the SDK target.
+
 - The SDK applies `scripts/linux/openlook/text-scroll-bounds.patch` to bound
   native scrolling in narrow text fields, including file choosers.
 
@@ -388,6 +392,9 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
   order. Foreign Mesa bindings are rejected unchanged before activation.
 
 ## Vision program
+
+- Keep the complete `src/assets/retro-terminal/` payload beside deployed Vision.
+  Its asset README records provenance, licenses and port limits.
 
 - `vision --uat-files <directory>` opens the file-dialog acceptance fixture;
   it reports selected paths without opening or writing file contents.
@@ -554,7 +561,7 @@ headers rather than duplicating an API reference.
 ## Notes — `docs/notes/`
 
 Exceptional material only: remote builds, unusual host requirements, open
-issues, and TODO inventories. Standard local and Docker build instructions do
+issues, and consumer acceptance records. Standard local and Docker build instructions do
 **not** belong here — they belong in the book. Index:
 [docs/notes/README.md](docs/notes/README.md), which states what qualifies.
 
@@ -562,17 +569,12 @@ issues, and TODO inventories. Standard local and Docker build instructions do
 | --- | --- |
 | [CPC-UAT.md](docs/notes/CPC-UAT.md) | CPC consumer acceptance, input/menu/title repairs, destination packaging and graphics-driver findings, and remaining limits. |
 | [CUSTOM.md](docs/notes/CUSTOM.md) | Native-versus-custom control audit. Per backend, per public control: native (**N**), hybrid (**H**), library-painted (**C**), or external helper (**E**), plus applied native replacements and deliberately retained custom implementations with reasons. Carries an audit date. |
-| [REFACTOR.md](docs/notes/REFACTOR.md) | Deferred review of splitting the large theme interface; records the measured concern, proposed grouping, and evidence threshold for implementing it. |
 | [INFINITY.md](docs/notes/INFINITY.md) | Infinity/nemu migration, implemented input/audio/background/process contracts, manual acceptance entry point and outstanding GEM/macOS verification constraints. |
-| [MOUSE-AND-SHADERS-REVIEW.md](docs/notes/MOUSE-AND-SHADERS-REVIEW.md) | Review of Infinity's proposed pointer and shader contracts against Native naming, ownership, lifecycle, composition, and verification requirements. No implementation claim. |
 | [BACKEND-OPEN-ISSUES.md](docs/notes/BACKEND-OPEN-ISSUES.md) | Backend-level issues that are real today, plus the runtime-tested versus in-progress backend status. |
 | [ELEMENTARY-VM-RUNTIME.md](docs/notes/ELEMENTARY-VM-RUNTIME.md) | Docker binary deployment to `ssh echo`, private runtime dependencies, Pantheon Wayland verification and current GUI timeouts. |
 | [HAIKU-REMOTE-RUNTIME.md](docs/notes/HAIKU-REMOTE-RUNTIME.md) | Haiku workflow: Docker cross-build, `scp` deploy and GDB over `ssh hotel`, and what is verified. |
 | [MACOS-REMOTE-RUNTIME.md](docs/notes/MACOS-REMOTE-RUNTIME.md) | Remote macOS workflow from Linux against VM host `mike`, `MAC_REMOTE_*` settings, driving scripts, AppKit/GLSL regression and sanitizer commands, desktop permissions, and visual-coverage limits. |
-| [WINDOWS-WINE-RUNTIME.md](docs/notes/WINDOWS-WINE-RUNTIME.md) | Which MinGW runtime DLLs must sit next to the `.exe` for `docker-win` binaries to run under Wine. |
 | [WINDOWS-VM-RUNTIME.md](docs/notes/WINDOWS-VM-RUNTIME.md) | Native Windows 11 VM deployment, key-only SSH, interactive desktop GDBserver and the F5 tunnel lifecycle. |
-| [PRODUCTION-SOURCE-TODOS.md](docs/notes/PRODUCTION-SOURCE-TODOS.md) | Inventory of TODO markers in `include/`, `lib/native/`, and `src/`. Must be updated in the same commit that adds or removes a production TODO. |
-| [LAB-SOURCE-TODOS.md](docs/notes/LAB-SOURCE-TODOS.md) | Inventory of TODOs in the legacy `lab/` tree. That tree is not currently present in the repository; treat this note as historical until it returns or is removed. |
 
 ## Other
 
@@ -600,7 +602,6 @@ invalidates it. Use this table to find what a change touches.
 | Architectural layering or binding rules | [ARCHITECTURE.md](docs/standards/ARCHITECTURE.md), the architecture rules in Part 1 of this file, and [PATTERNS-LAYERING.md](docs/manuals/book-of-native/PATTERNS-LAYERING.md). |
 | The `wnd` base contract — geometry derivation, paint sequence, hierarchy, or a new protected hook | [ARCHITECTURE.md](docs/standards/ARCHITECTURE.md) Section 5, [PATTERNS-WINDOWS.md](docs/manuals/book-of-native/PATTERNS-WINDOWS.md), [PATTERNS-PAINTING.md](docs/manuals/book-of-native/PATTERNS-PAINTING.md), and any chapter describing a control that overrides the hook. Every window type inherits the change, so the sweep is wider than the control that motivated it. |
 | Add or move a test executable | [BUILD-SYSTEM.md](docs/manuals/book-of-native/BUILD-SYSTEM.md) test table, and `tests/CMakeLists.txt`. |
-| Add or remove a TODO in production source | [PRODUCTION-SOURCE-TODOS.md](docs/notes/PRODUCTION-SOURCE-TODOS.md). |
 | Application tutorials or AI guidance | The relevant manual chapter and control index, linked skills/agent instructions, and the documentation map above. Keep examples aligned with current public headers. |
 | A remote or unusual host workflow | The matching note in [docs/notes/](docs/notes/), and its entry in [docs/notes/README.md](docs/notes/README.md). |
 | A vendored third-party file | [lib/native/third_party/README.md](lib/native/third_party/README.md). |
@@ -613,6 +614,12 @@ reviewed-proposals table; an unexplained custom implementation is a defect.
 ## Documentation conventions
 
 - Keep docs aligned with the actual build flow.
+- Keep current behavior in manuals and dated verification in the feature matrix
+  or UAT reports. Remove superseded proposals and empty inventories after
+  preserving any active constraints in the relevant chapter or issue register.
+  Git history retains retired material; preserve original UAT observations.
+- Keep actionable TODOs beside their code; record user-visible limitations in
+  the backend issue register rather than duplicating a source-marker inventory.
 - Markdown file names use uppercase words separated by hyphens with a
   lowercase `.md` suffix, for example `BACKEND-OPEN-ISSUES.md`. Conventional
   single-word names such as `README.md` remain valid.
@@ -646,13 +653,3 @@ requests.
 
 - "Implement the feature inside the correct layer: core logic in `lib/native/`, OS integration in `lib/native/platforms/`, toolkit behavior in `lib/native/toolkits/`, and keep the public headers in `include/` pure C++."
 - "When changing build or backend behavior, update the code, docs, and VS Code launch/build integration together."
-
-Vision's terminal acceptance mode keeps its attributed shader/font assets under
-`src/assets/retro-terminal/`. Copy the complete directory beside the deployed
-binary; its asset README records upstream revision, licenses and port limits.
-
-OPEN LOOK SDK 2 also applies `scripts/linux/openlook/button-caption.patch`: ordinary
-OLGX push-button captions are centered within their requested width, including
-native dialog buttons. Menu rows and menu-mark buttons retain their alignment.
-Deploy the matching XView and OLGX libraries together. Native buttons remain
-XView controls (N); this changes the toolkit renderer, not application painting.

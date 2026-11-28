@@ -50,7 +50,6 @@ target_sources(native PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/directory_dialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/open_file_dialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/save_file_dialog.cpp
-    ${LINUX_PLATFORM_SOURCE_DIR}/file_dialog_process.cpp
     ${LINUX_PLATFORM_SOURCE_DIR}/x_image.cpp
 )
 

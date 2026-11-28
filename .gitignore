@@ -1,4 +1,8 @@
-# Prerequisites
+# Generated build output and local editor settings
 build/
 out/
 .vscode/settings.json
+
+# Python tool caches
+__pycache__/
+*.py[cod]
