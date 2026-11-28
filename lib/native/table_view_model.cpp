@@ -433,7 +433,8 @@ namespace native
             [id](const table_column &candidate) {
                 return candidate.id == id;
             });
-        if (column == _columns.end())
+        if (column == _columns.end() || !_columns_resizable ||
+            !column->resizable || !column->visible)
             return;
         const dim clamped = std::clamp(width,
                                        column->min_width,
@@ -441,6 +442,9 @@ namespace native
         if (column->width == clamped)
             return;
         column->width = clamped;
+        // Shrinking the content must not leave the viewport beyond its end.
+        on_native_scroll(_vertical_row, _horizontal_offset);
+        if (_created) apply_scroll();
         invalidate();
         on_column_resize.emit(id, clamped);
     }

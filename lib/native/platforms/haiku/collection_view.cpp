@@ -23,6 +23,8 @@
 #include "keyboard.h"
 #include "../../mouse_state.h"
 #include "table_scrollbars.h"
+#include "../../table_input.h"
+#include "../../table_render.h"
 
 namespace
 {
@@ -109,6 +111,11 @@ namespace
             // bounds. Request the complete gesture from the app_server.
             SetMouseEventMask(B_POINTER_EVENTS, B_LOCK_WINDOW_FOCUS);
             MakeFocus(true);
+            if (auto *table = dynamic_cast<native::table_view *>(&_owner))
+                if (native::detail::begin_table_column_drag(*table,
+                        {static_cast<native::coord>(where.x),
+                         static_cast<native::coord>(where.y)}))
+                    return;
             _owner.on_native_mouse_click(native::mouse_event(
                 native::mouse_button::left,
                 native::mouse_action::press,
@@ -135,6 +142,16 @@ namespace
         }
 
         void MouseUp(BPoint where) override {
+            if (auto *table = dynamic_cast<native::table_view *>(&_owner)) {
+                const native::point position(
+                    static_cast<native::coord>(where.x),
+                    static_cast<native::coord>(where.y));
+                if (!native::detail::end_table_column_drag(*table, position))
+                    native::detail::handle_table_click(*table, position,
+                        (modifiers() & B_CONTROL_KEY) != 0,
+                        (modifiers() & B_SHIFT_KEY) != 0);
+                return;
+            }
             _owner.on_native_mouse_click(native::mouse_event(
                 native::mouse_button::left,
                 native::mouse_action::release,

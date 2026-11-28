@@ -182,8 +182,8 @@ destruction and stale bindings.
 The same rule applies to a window-manager close command. A backend must not
 leave the portable object marked as created after its native window has been
 dismissed. Closing and then opening the same object is a fresh
-`create()`/`show()` lifecycle; on OPEN LOOK both XView `ACTION_CLOSE` and
-`ACTION_DISMISS` follow this path. OPEN LOOK owned windows are XView subframes
+`create()`/`show()` lifecycle; on OPEN LOOK `ACTION_DISMISS` follows this path, while
+`ACTION_CLOSE` means iconify. OPEN LOOK owned windows are XView subframes
 of their owner so dismissing one cannot be interpreted as quitting the root
 application frame.
 
@@ -981,3 +981,15 @@ Picker focus uses a private peer-owned `focus_redirect` callback. Native
 adapters focus their actual date/time widget; composed adapters focus the
 private field. The outer picker keeps the public tab order, so traversal
 climbs from that private field to the enclosing stop.
+
+X11-family focus dispatch checks the current native focus ancestry before
+cancelling a subtree on `FocusOut`. Moving focus into a child, or receiving an
+old focus notification after that child gained focus, preserves an active
+table-divider capture. A real move outside the subtree still cancels input.
+
+OPEN LOOK buttons, choices, lists and text items clear their callback bindings
+before queuing destruction on the same application-post queue as collection
+Panels and frames. Child cleanup therefore precedes parent-frame cleanup;
+it no longer mixes notifier-safe item destruction with separately posted
+parent destruction. The table lifecycle regression includes native controls,
+both table modes, a real scrollbar click and a WM close before owner repaint.

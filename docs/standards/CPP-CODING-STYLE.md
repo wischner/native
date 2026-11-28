@@ -178,3 +178,9 @@ The 2026-10-15 inventory, repairs and verification limits are recorded in
 [ADJUST.md](../ADJUST.md). Existing omissions do not waive the mandatory header,
 implementation split, naming, warning or documentation rules above. The
 approximately 500-line guidance calls for judgment, not mechanical file splits.
+
+UI behavior changes also enter the [UAT phase](../uat/README.md) after automated
+regression checks. Preserve scenario IDs and original bug observations; record
+manual results per backend/desktop. Compilation or headless checks alone do
+not close interactive/visual UAT issues. `scripts/uat/run.py --check` validates
+the scenario registry; `--backend <id>` prepares a NOT RUN checklist.

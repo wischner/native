@@ -111,7 +111,8 @@ namespace native
         if (item) {
             linux::openlook::wnd_bindings.unregister_by_handle(item);
             xv_set(item, PANEL_CLIENT_DATA, nullptr, nullptr);
-            xv_destroy_safe(item);
+            // Share the frame's posted queue so child cleanup precedes it.
+            app::post([item] { xv_destroy(item); });
         }
     }
 } // namespace native

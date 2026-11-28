@@ -321,10 +321,47 @@ namespace
             expect(edge != center,
                    "vertical toolbar strip has a vertical edge rule");
         }
+        // Route the same press/motion/release sequence used by SDL events.
+        void table_dividers() {
+            table_view columns(10, 10, 300, 160);
+            table_column first{1, "First", 100};
+            first.min_width = 60;
+            first.max_width = 180;
+            first.sortable = true;
+            columns.set_model(&model).set_columns(
+                {first, table_column{2, "Second", 100}})
+                .set_fill_last_column(false);
+            attach(columns, *this);
+            const auto origin = origin_in_root(columns);
+            int changes = 0, sorts = 0;
+            columns.on_column_resize.connect([&](table_column_id id, dim width) {
+                expect(id == 1 && width == 180,
+                       "SDL divider reports a clamped semantic width");
+                ++changes;
+                return true;
+            });
+            columns.on_sort_request.connect([&](table_sort) {
+                ++sorts;
+                return true;
+            });
+            expect(handle_collection_mouse(this, origin.x + 100,
+                       origin.y + 5, true, false, 1),
+                   "SDL divider captures the press");
+            handle_collection_motion(this, origin.x + 400, origin.y + 200);
+            expect(columns.get_columns()[0].width == 180 && changes == 1,
+                   "SDL captured motion resizes outside table bounds");
+            handle_collection_mouse(this, origin.x + 400,
+                origin.y + 200, false, true, 2);
+            expect(changes == 1 && sorts == 0,
+                   "SDL divider release does not sort or duplicate resize");
+            columns.destroy();
+        }
+
         void advance() {
             try {
                 switch (stage++) {
                 case 0:
+                    table_dividers();
                     pixels();
                     click(table, 30, 12);
                     break;

@@ -65,3 +65,14 @@ painted. Capture/exit automation must wait for render status to leave `pending`.
 XTest focus automation must wait for a viewable window; SDL may publish an
 intermediate or unmapped window title during initialization. Run test helpers
 with the SDK’s libraries rather than injecting a host bootstrap directory.
+
+## User acceptance phase
+
+After builds and focused regressions, use the [UAT catalogue](../../uat/README.md).
+Validate IDs with `python3 scripts/uat/run.py --check`, prepare a fresh backend
+checklist, and run relevant scenarios on the matching desktop. Preserve the
+original report, link new bugs to stable scenario IDs, and record PASS/FAIL/
+BLOCKED/NOT RUN with evidence. Code fixes stay awaiting UAT until manually
+exercised. For tables, launch `vision --uat-tables` and test all eight headers,
+both sort directions, divider versus center drags, viewport thresholds,
+group collapse, scrollbars, selection/search identities and close/reopen.

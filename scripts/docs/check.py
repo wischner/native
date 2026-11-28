@@ -124,6 +124,11 @@ def main():
                         help="check complete programs using GCC inside a Docker SDK")
     args = parser.parse_args()
     success = check_links(documents())
+    # UAT identifiers are maintained documentation, checked in the same phase.
+    registry = subprocess.run([
+        "python3", str(ROOT / "scripts/uat/run.py"), "--check"
+    ], check=False)
+    success = registry.returncode == 0 and success
     if args.extract or args.syntax_check:
         try:
             programs = extract_programs(

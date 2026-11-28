@@ -489,7 +489,10 @@ namespace native
             linux::openlook::wnd_bindings.unregister_by_handle(
                 binding->item);
             xv_set(binding->item, PANEL_CLIENT_DATA, nullptr, nullptr);
-            xv_destroy_safe(binding->item);
+            // Native notifier-safe work is unordered against the frame's
+            // posted destruction. Queue this child on the same ordered path.
+            const auto item = binding->item;
+            app::post([item] { xv_destroy(item); });
             linux::openlook::text_edit_bindings
                 .unregister_by_handle(self);
             delete binding;

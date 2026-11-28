@@ -65,11 +65,8 @@ namespace linux::wayland
             gtk_label_new("M"));
         result.tab_height = _snapshot->measure(notebook).h;
         auto *header = theme_column_header();
-        result.sort_indicator_size =
-            _snapshot
-                ->measure(header,
-                          find_theme_widget(header, "sort-indicator"))
-                .w;
+        const auto indicator = _snapshot->measure_part(header, "sort-indicator");
+        result.sort_indicator_size = std::max<int>(indicator.w, indicator.h);
         header = theme_column_header();
         result.header_height =
             _snapshot

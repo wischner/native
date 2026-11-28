@@ -137,51 +137,6 @@ namespace
         return {name, type, modified, size};
     }
 
-    // Supplies one million rows without retaining per-row objects.
-    class million_row_model final : public native::table_model
-    {
-    public:
-        std::size_t row_count() const override {
-            return 1000000;
-        }
-
-        native::table_row_id row_id(std::size_t row) const override {
-            return static_cast<native::table_row_id>(row + 1);
-        }
-
-        native::table_cell cell(
-            std::size_t row,
-            native::table_column_id column) const override {
-            const std::string number = std::to_string(row + 1);
-            if (column == 1)
-                return {"Virtual row " + number, nullptr};
-            if (column == 2)
-                return {row % 2 == 0 ? "Generated" : "On demand",
-                        nullptr};
-            if (column == 3)
-                return {"Never materialized", nullptr};
-            if (column == 4)
-                return {number + " B", nullptr};
-            return {};
-        }
-
-        std::optional<std::size_t> find(
-            const native::table_search &query) const override {
-            constexpr std::string_view prefix = "Virtual row ";
-            if (query.text.rfind(prefix, 0) != 0)
-                return native::table_model::find(query);
-            std::size_t number = 0;
-            const char *first = query.text.data() + prefix.size();
-            const char *last = query.text.data() + query.text.size();
-            const auto parsed = std::from_chars(first, last, number);
-            if (parsed.ec != std::errc() || parsed.ptr != last ||
-                number == 0 || number > row_count()) {
-                return std::nullopt;
-            }
-            return number - 1;
-        }
-    };
-
     // Highlights a few C++ lexical forms for the editor demonstration.
     class demo_code_lexer final : public native::code_lexer
     {
@@ -641,9 +596,19 @@ namespace vision
             this, &feature_tables::on_selection);
         _million_table.on_selection_change.connect(
             this, &feature_tables::on_selection);
-        _table.on_sort_request.connect(this, &feature_tables::on_sort);
-        _million_table.on_sort_request.connect(
-            this, &feature_tables::on_sort);
+        _table.on_sort_request.connect([this](native::table_sort sort) {
+            std::vector<std::pair<native::table_group_id, bool>> expansion;
+            for (const auto &group : _store.get_groups())
+                expansion.emplace_back(group.id, _table.get_group_expanded(group.id));
+            sort_table_store(_store, sort);
+            for (const auto &[id, expanded] : expansion)
+                _table.set_group_expanded(id, expanded);
+            return on_sort(sort);
+        });
+        _million_table.on_sort_request.connect([this](native::table_sort sort) {
+            _million_model->sort(sort);
+            return on_sort(sort);
+        });
         _table.on_group_expand.connect(
             this, &feature_tables::on_group);
     }
@@ -786,7 +751,7 @@ namespace vision
     }
 
     bool feature_tables::on_sort(native::table_sort sort) {
-        _status = "Sort requested for column " +
+        _status = "Sorted column " +
                   std::to_string(sort.column) +
                   (sort.direction == native::sort_direction::ascending
                        ? " ascending."

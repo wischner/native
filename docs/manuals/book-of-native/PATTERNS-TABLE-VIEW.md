@@ -1,7 +1,8 @@
 # Advanced Table Views
 
 The GTK painted-table adapter handles pointer selection, modifiers and group
-disclosure once, on press. Release completes scrollbar dragging without
+disclosure once, on press. Headers use release for sorting, divider resizing
+and center dragging for reorder. Release completes scrollbar dragging without
 dispatching another unmodified table click. Hit testing and paging use the
 same peer's CSS/font metrics as painting. Athena preserves native Ctrl/Shift
 modifiers in its single table release dispatch. Its native scrollbar pages
@@ -39,6 +40,36 @@ fitted width is presentation state, so the semantic `table_column::width`
 remains unchanged and becomes authoritative again when horizontal scrolling is
 needed.
 
+## Resizing columns
+
+Header-divider dragging is available in every backend and both data modes.
+`set_columns_resizable()` and `table_column::resizable` jointly control user
+resizing. The shared painted-table path hit-tests a four-pixel zone around
+visible dividers using the same cached header metrics and fitted widths as
+painting. It accounts for hidden columns and horizontal scrolling. A drag
+records the semantic column ID, initial rendered width and pointer position
+in peer-owned state. A scoped pointer lease captures motion and release where
+supported; GTK, GEM and Haiku use their existing host gestures. Athena ignores
+stale focus-loss notifications when the table already owns native focus.
+Shared X input dispatch also preserves a parent's state when focus moves into
+one of its descendants, so focusing a divider cannot cancel its new drag. Hover shows the horizontal resize cursor. Release restores the
+previous cursor and consumes the gesture before sorting or row activation.
+
+Each accepted width is clamped to the column's limits, cached, and reported
+through `on_column_resize`; unchanged widths emit nothing. Dragging can emit
+multiple changes, so applications should not assume exactly one notification
+per gesture. Removing the active column is safe, as is destroying the table
+from its resize callback. A stationary click on a fitted divider does not
+replace the configured width with its presentation width.
+
+Windows constrains native header tracking and vetoes fixed columns. GTK
+clamps native fixed-width changes; its custom-painted table modes use the
+shared gesture. AppKit suppresses notifications during programmatic column
+rebuilds. Haiku keeps `BColumnListView` header tracking, fixes non-resizable
+columns with equal native minimum/maximum widths, and compares widths after
+native release dispatch because that widget has no resize-notification hook.
+Its virtual table uses the shared gesture.
+
 ## Model and identity
 
 A view borrows a `table_model`. The model returns a logical row count, a
@@ -69,7 +100,7 @@ rather than becoming a million-widget allocation.
   subviews rather than repainting them through the portable theme. Native
   group rows supply a spanning label and a disclosure button; stock headers
   retain `NSTableHeaderCell` painting. Derived controls retain the explicit
-  drawing extension. Both data modes use AppKit's full-width table style and
+  drawing extension. Both data modes use AppKit's plain table style (without section padding) and
   independently selectable native horizontal and vertical grid axes.
   Grid colors blend the system content background toward the label color
   by 24%; alternating row backgrounds use 9%. Dynamic colors retain contrast
@@ -141,8 +172,9 @@ Those hosts paint the complete outer border after headers, rows, and portable
 scrollbars, use a subtle theme-supplied alternate row color, and distribute the
 last visible page across the complete viewport when the theme's
 `table_fit_visible_rows` metric is enabled (the default). Haiku instead clips
-the final row to preserve native row spacing. The fitted final header occupies the top-right area
-above a vertical scrollbar. Portable step arrows and the gripped thumb share
+the final row to preserve native row spacing. The fitted final header background occupies the top-right area
+above a vertical scrollbar; its text, sort glyph and resize divider stop at
+the data viewport edge so a full-height native scrollbar cannot cover them. Portable step arrows and the gripped thumb share
 the same raised relief. Native-widget adapters keep their system scrollbars
 while applying the same final-column fitting policy.
 
@@ -185,3 +217,39 @@ editor's navigation/completion semantics.
 Window Maker, Motif and GEM pass native Ctrl/Shift state to the shared table
 click handler exactly once on release. This preserves additive and range
 selection rather than following it with a second unmodified click.
+
+## Table UAT repairs
+
+Vision's sample sort handlers now reorder data: names/sizes use numeric IDs,
+Modified uses date order, and Type orders groups. The virtual model maps ranks
+to stable IDs using a bounded number of buckets, including exact-name search
+after sorting. Library sorting remains a request to the application model.
+
+Shared header gestures retain the semantic ID, reserve dividers for resizing,
+and use a five-pixel threshold for center reordering. Resize clamps the scroll
+offset when content shrinks below the viewport. Sort arrows reserve the theme's
+indicator size; fallback triangles share the disclosure geometry. Windows sets
+HDF flags through the header item API, separately from list column formats.
+GTK resolves the indicator after layout and uses actual non-overlay scrollbars
+in both native and painted table paths. Window Maker and Motif use palette-aware
+filled triangles where native small-glyph rendering is unsuitable.
+
+Haiku translates native header clicks after tracking, paints the native theme
+indicator in each sorted title, and restores graphics state per field. Its
+header filter owns divider drags and redraws the native title/body from the
+new widths, bypassing the SDK's pixel-copy resize that moved spanning group
+labels. Horizontal scrollbar ranges update during tracking; width notifications
+remain deferred until release. Its virtual scrollbar covers the full table edge.
+AppKit uses the plain table style and explicit row heights so collapsed groups
+have neither unequal bands nor inter-section gaps. An eight-point zone on
+each side of a divider owns resizing; reordering starts only inside a header,
+more than twelve points from either edge. Header cursor rectangles match the
+resize zone and are rebuilt after tracking. Document tracking restores the
+arrow over body cells. Sort requests wait until native header tracking finishes.
+
+See the [UAT issue register](../../uat/ISSUES.md) for desktop acceptance status;
+implementation alone is not visual verification.
+
+OPEN LOOK table-window teardown queues native panel items before their parent
+frame on one ordered path. The close/repaint regression uses both table modes
+and surrounding native controls, including actual scrollbar and WM input.

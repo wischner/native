@@ -131,7 +131,8 @@ if(UNIX AND NOT APPLE AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     set(DOCKER_IMAGE_OPENMOTIF "wischner/gcc-x86_64-linux-motif:${DOCKER_TAG}" CACHE STRING "Docker image for OpenMotif builds")
     # Upgrade stock defaults to the desktop-spacing SDK; preserve custom images.
     if(DOCKER_IMAGE_OPENLOOK STREQUAL "wischner/gcc-x86_64-linux-openlook:latest"
-       OR DOCKER_IMAGE_OPENLOOK STREQUAL "wischner/gcc-x86_64-linux-openlook:1.4.0")
+       OR DOCKER_IMAGE_OPENLOOK STREQUAL "wischner/gcc-x86_64-linux-openlook:1.4.0"
+       OR DOCKER_IMAGE_OPENLOOK STREQUAL "native-openlook-sdk:1")
         unset(DOCKER_IMAGE_OPENLOOK CACHE)
     endif()
     set(DOCKER_IMAGE_OPENLOOK

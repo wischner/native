@@ -40,10 +40,18 @@ if(APPLE)
     target_link_libraries(native_mac_runtime_tests PRIVATE
         native native_developer_options "-framework AppKit")
     add_test(NAME native_mac_runtime_tests COMMAND native_mac_runtime_tests)
-    set_tests_properties(native_mac_runtime_tests PROPERTIES TIMEOUT 30)
+    add_test(NAME native_mac_table_header_tests COMMAND native_mac_runtime_tests --table-headers)
+    set_tests_properties(native_mac_runtime_tests native_mac_table_header_tests PROPERTIES TIMEOUT 30)
 endif()
 
 if(UNIX AND TOOLKIT STREQUAL "OPENLOOK")
+    add_executable(native_openlook_table_lifecycle_tests native_openlook_table_lifecycle_tests.cpp)
+    target_include_directories(native_openlook_table_lifecycle_tests PRIVATE
+        $<TARGET_PROPERTY:native,INCLUDE_DIRECTORIES>)
+    target_link_libraries(native_openlook_table_lifecycle_tests PRIVATE
+        native native_developer_options ${CMAKE_DL_LIBS})
+    add_test(NAME native_openlook_table_lifecycle_tests COMMAND native_openlook_table_lifecycle_tests)
+    set_tests_properties(native_openlook_table_lifecycle_tests PROPERTIES TIMEOUT 15)
     add_executable(native_openlook_runtime_tests native_openlook_runtime_tests.cpp native_openlook_control_checks.cpp
         native_openlook_desktop_checks.cpp)
     target_include_directories(native_openlook_runtime_tests PRIVATE
@@ -191,6 +199,13 @@ if(NOT APPLE AND NOT TOOLKIT STREQUAL "GEMIX"
     set_tests_properties(native_inspector_runtime_tests PROPERTIES TIMEOUT 30
         ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0;SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software")
 endif()
+
+add_executable(vision_table_uat_tests
+    vision_table_uat_tests.cpp
+    ../src/vision_table_models.cpp
+)
+target_link_libraries(vision_table_uat_tests PRIVATE native native_developer_options)
+add_test(NAME vision_table_uat_tests COMMAND vision_table_uat_tests)
 
 add_executable(native_table_model_tests
     native_table_model_tests.cpp

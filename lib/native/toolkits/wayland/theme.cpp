@@ -288,7 +288,8 @@ namespace linux::wayland
                      bounds,
                      value,
                      theme_part::widget,
-                     find_theme_widget(view, "sort-indicator"));
+                     nullptr,
+                     "sort-indicator");
     }
     native::theme &
     gtk_theme::draw_caption_button(const native::rect &bounds,
@@ -333,6 +334,10 @@ namespace linux::wayland
         native::scrollbar_orientation orientation,
         native::scrollbar_part part,
         const state &value) {
+        if (auto *window = dynamic_cast<native::gpx_wnd *>(&_g))
+            if (dynamic_cast<native::table_view *>(window->window()) &&
+                linux::wayland::state(*window->window()).table_vertical)
+                return *this;
         const auto axis =
             orientation == native::scrollbar_orientation::horizontal
                 ? GTK_ORIENTATION_HORIZONTAL

@@ -10,6 +10,7 @@
 #include "native_gtk_theme_tests.h"
 #include "../lib/native/toolkits/wayland/globals.h"
 #include "../lib/native/table_render.h"
+#include "../lib/native/post_backend.h"
 #include <gtksourceview/gtksource.h>
 #ifdef NATIVE_TEST_ELEMENTARY
 #include <granite-7.h>
@@ -499,6 +500,8 @@ int program(int, char **) {
                                 0));
                         gtk_column_view_sort_by_column(
                             columns, native_column, GTK_SORT_ASCENDING);
+                        // Native tracking must return before rebuilding its columns.
+                        native::detail::drain_posted_work();
                         expect(table.get_sort() &&
                                    table.get_sort()->column == 1,
                                "native sort requests must update "

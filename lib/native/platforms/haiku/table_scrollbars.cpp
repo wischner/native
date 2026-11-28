@@ -108,7 +108,7 @@ namespace haiku
         const int body_height = body.d.h;
         const std::size_t page = std::max(1, body_height / row);
         place(state->vertical_scrollbar, vertical,
-            BRect(body_width, header, width - 1, header + body_height - 1));
+            BRect(body_width, 0, width - 1, header + body_height - 1));
         place(state->horizontal_scrollbar, horizontal,
             BRect(0, header + body_height, body_width - 1, height - 1));
         static_cast<table_scrollbar *>(state->vertical_scrollbar)->synchronize(

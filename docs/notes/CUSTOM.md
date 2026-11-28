@@ -1,3 +1,13 @@
+Table-divider audit (2026-11-28): existing table control kinds are unchanged.
+Windows, macOS, GTK's native column view and Haiku's materialized column list
+retain native header dragging. The **H/C** painted table paths on Athena,
+Motif, OPEN LOOK, Window Maker, SDL2, GEMix, GTK/elementary custom modes and
+Haiku virtual mode share peer-owned divider gestures and rendered-geometry
+hit testing. Scoped capture and native host gestures supply pointer transport;
+no new emulated control
+or public backend state was introduced. Both table-wide and per-column
+resize flags and width limits are honored.
+
 # Native Versus Custom Control Audit
 
 OPEN LOOK canvas scrollbar review (2026-11-25): `canvas` scrollbars moved
@@ -1253,3 +1263,19 @@ OPEN LOOK single-line text fields (2026-11-24) center their intrinsic XView
 item height within the portable allocation on creation, movement and resizing,
 so form and toolbar captions share the text baseline. Multiline fields retain
 their existing placement. The controls remain native XView items (N).
+
+### Table header UAT follow-up
+
+GTK painted tables now host real GtkScrollbars, matching the non-overlay native
+column view. WINGs/Motif sort glyphs use the palette-aware disclosure-family
+triangle; Windows retains native header arrows via HDITEM flags. Haiku retains
+BColumnListView titles and body with model-owned sorting. Its divider filter
+redraws from updated widths instead of allowing native resize blits to copy
+spanning group labels. AppKit keeps native header cells and center reorder,
+with eight-point divider tracking, a twelve-point reorder exclusion margin,
+and body cursor tracking. Its plain table style omits native section padding
+between collapsed group rows. See the
+[UAT register](../uat/ISSUES.md) for manual acceptance status.
+
+OPEN LOOK controls retain their native XView classification; their item cleanup
+uses the same posted queue as parent frames to preserve teardown ordering.

@@ -554,3 +554,9 @@ OLGX push-button captions are centered within their requested width, including
 native dialog buttons. Menu rows and menu-mark buttons retain their alignment.
 Deploy the matching XView and OLGX libraries together. Native buttons remain
 XView controls (N); this changes the toolkit renderer, not application painting.
+
+User acceptance testing follows builds and automated regressions. See the
+[UAT catalogue](docs/uat/README.md); `vision --uat-tables` opens the initial
+header/scrolling scenarios directly. Prepare a result sheet with
+`python3 scripts/uat/run.py --backend <backend>` and keep manual outcomes
+separate from automated test results.

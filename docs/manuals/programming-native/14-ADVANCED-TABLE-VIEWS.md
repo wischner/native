@@ -4,6 +4,32 @@ Use `list` for a small, owned sequence of text strings. Use `table_view` when
 rows need multiple columns, headings, images, groups, sorting, multiple
 selection, search, or virtual data.
 
+## Resizable headers
+
+Users can drag the right edge of a column heading on every backend, with
+both materialized and virtual data. Resizing is enabled by default. Use
+`table.set_columns_resizable(false)` to disable it for the whole table, or
+set a column's `resizable` member to `false` before adding it. Each column's
+`min_width` and `max_width` constrain user and programmatic width changes.
+
+```cpp
+native::table_column name{1, "Name", 240};
+name.min_width = 100;
+name.max_width = 600;
+table.add_column(name);
+table.set_columns_resizable(true);
+```
+
+`set_column_width(id, width)` changes a width silently. `on_column_resize`
+reports user changes as `(table_column_id, dim)` after the cached width has
+changed; a drag may report several intermediate widths. Dragging a divider
+does not also sort the column or activate a selected row.
+
+The last visible column still fills unused space by default. Use
+`set_fill_last_column(false)` when every displayed column should retain its
+configured width, including when the user shrinks the last column. The
+lightweight `list` has no headings; use `table_view` for resizable columns.
+
 ## Build a small table step by step
 
 1. Store rows in a `table_store` declared before the view that borrows it.
@@ -267,3 +293,12 @@ The Vision **Advanced tables** window demonstrates four columns, cell icons,
 and a separate million-row virtual table with a deep scroll action.
 
 Previous: [Collection and disclosure controls](13-COLLECTION-AND-DISCLOSURE-CONTROLS.md).
+
+Launch that window directly with `vision --uat-tables`. All eight sample headers
+sort their model in both directions. Names and sizes sort numerically; Modified
+sorts chronologically; Type also orders the materialized groups. Stable IDs
+keep selection/search attached to records. In painted tables, drag a divider
+to resize, or drag a header center at least five pixels onto another header
+to reorder. Shrinking below the viewport clamps the horizontal scroll offset.
+The repeatable [table UAT scenarios](../../uat/TABLES.md) describe expected
+results, including cursor reset, group bands and closing/reopening the window.

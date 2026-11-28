@@ -292,7 +292,7 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
   popup items occupy half an OLGX button, matching olwm. SDK 1.4.0 contains
   OpenLook v0.5.0, revision
   `4af207984537f7f895ca06616ef07c1d79236694`. Keep builds, F5 and standalone
-  launches on this SDK. CMake migrates the stock `latest` and `1.4.0` defaults while
+  launches on this SDK. CMake migrates the stock `latest`, `1.4.0` and local SDK `:1` defaults while
   preserving custom image selections. Rebuild consumers and restart sessions
   after upgrading so XView and olwm come from the same image.
 - Keep GDB/MI stdout clean and use `scripts/linux/docker-debug.sh` for F5,
@@ -418,6 +418,21 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 | [README.md](README.md) | Project pitch, feature summary, backend list, dependency list per backend, Docker-backed and remote macOS build commands, build output layout, and links into the two manuals. The public front door. |
 | [AGENTS.md](AGENTS.md) | This file: project rules, documentation map, and refresh obligations. |
 | [docs/ADJUST.md](docs/ADJUST.md) | Dated standards review, completed non-Amiga repairs and verification, SDK exceptions, and excluded Amiga runtime blockers. A review record, not a new standard. |
+
+## User acceptance testing — `docs/uat/`
+
+| Document | Contents |
+| --- | --- |
+| [UAT phase](docs/uat/README.md) | Final testing phase, stable scenario IDs, desktop evidence and result retention. |
+| [Tables](docs/uat/TABLES.md) | Eight scenarios for both Vision tables: headers, sorting, resizing, groups, scrolling, reordering, stable IDs and close/reopen. |
+| [UAT issues](docs/uat/ISSUES.md) | Original defects mapped to scenarios, implementation and acceptance status. |
+| [Implementation checks](docs/uat/runs/2026-11-28-implementation.md) | Build/runtime evidence, assisted OPEN LOOK observations and remaining manual UAT scope. |
+| [Initial report](docs/uat/runs/2026-11-28-reported.md) | Preserved user findings, including Elementary OS as the clarified AWESOME profile. |
+| [UAT runner](scripts/uat/run.py) | Registry validation and fresh NOT RUN checklists in `build/uat/`. |
+
+Refresh affected scenarios and issue entries with UI behavior changes. Add
+future areas to the catalogue without renumbering existing IDs. Record real
+manual outcomes separately from build and automated regression evidence.
 
 ## Standards — `docs/standards/`
 

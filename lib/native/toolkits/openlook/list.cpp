@@ -170,7 +170,8 @@ namespace native
                    PANEL_CLIENT_DATA, nullptr,
                    XV_SHOW, FALSE,
                    nullptr);
-            xv_destroy_safe(item);
+            // Share the frame's posted queue so child cleanup precedes it.
+            app::post([item] { xv_destroy(item); });
         }
     }
 } // namespace native

@@ -43,13 +43,16 @@ int program(int argc, char **argv) {
     for (int i = 1; i < argc; ++i)
         if (std::string_view(argv[i]) == "--new-features")
             return vision::run_new_features(argc, argv);
+    bool open_tables = false;
     bool open_splitter = false;
     bool open_input_chrome = false;
     bool open_properties = false;
     bool open_settings = false;
     bool open_edit_form = false;
     for (int index = 1; index < argc; ++index) {
-        if (std::string_view(argv[index]) == "--split-view")
+        if (std::string_view(argv[index]) == "--uat-tables")
+            open_tables = true;
+        else if (std::string_view(argv[index]) == "--split-view")
             open_splitter = true;
         else if (std::string_view(argv[index]) == "--input-chrome")
             open_input_chrome = true;
@@ -60,6 +63,6 @@ int program(int argc, char **argv) {
         else if (std::string_view(argv[index]) == "--settings")
             open_settings = true;
     }
-    vision::vision_window window(open_splitter, open_input_chrome, open_properties, open_settings, open_edit_form);
+    vision::vision_window window(open_splitter, open_input_chrome, open_properties, open_settings, open_edit_form, open_tables);
     return native::app::run(window);
 }

@@ -10,6 +10,7 @@
 
 #include <native/geometry.h>
 #include <native/theme.h>
+#include <native/table_model.h>
 
 namespace native
 {
@@ -19,6 +20,14 @@ namespace native
 
 namespace native::detail
 {
+    // Hit a visible, resizable header divider using the painted geometry.
+    // Width excludes the background-only corner above the scrollbar.
+    table_column_id table_resize_column_at(const table_view &control,
+                                           point position, int &width);
+
+    // Resolve a visible header using the same filled/scrolled geometry.
+    table_column_id table_header_column_at(const table_view &control, point position);
+
     // Return the body shared by painting, paging, and native scroller hosts.
     rect table_body_bounds(const table_view &control,
                            const theme::metrics &metrics);

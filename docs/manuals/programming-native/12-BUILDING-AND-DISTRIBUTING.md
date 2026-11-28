@@ -1111,3 +1111,7 @@ OLGX push-button captions are centered within their requested width, including
 native dialog buttons. Menu rows and menu-mark buttons retain their alignment.
 Deploy the matching XView and OLGX libraries together. Native buttons remain
 XView controls (N); this changes the toolkit renderer, not application painting.
+
+After automated checks, follow the [UAT phase](../../uat/README.md) on the
+matching desktop. OPEN LOOK builds, F5 and standalone execution use
+`native-openlook-sdk:2`; old stock SDK 1 CMake caches migrate automatically.

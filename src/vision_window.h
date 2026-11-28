@@ -18,6 +18,7 @@
 #include <native.h>
 #include "vision_settings.h"
 #include "vision_edit_form.h"
+#include "vision_table_models.h"
 
 namespace vision
 {
@@ -165,7 +166,7 @@ namespace vision
     private:
         std::vector<std::shared_ptr<const native::img>> _images;
         native::table_store _store;
-        std::unique_ptr<native::table_model> _million_model;
+        std::unique_ptr<million_row_model> _million_model;
         native::table_view _table;
         native::table_view _million_table;
         native::check _alternating;
@@ -209,7 +210,7 @@ namespace vision
         bool on_selection(
             const std::vector<native::table_row_id> &rows);
 
-        // Display a user-requested sort indicator.
+        // Report the applied ordering of the requesting table.
         bool on_sort(native::table_sort sort);
 
         // Report a user-changed group disclosure.
@@ -341,7 +342,8 @@ namespace vision
                                bool open_input_chrome_on_start = false,
                                bool open_properties_on_start = false,
                                bool open_settings_on_start = false,
-                               bool open_edit_form_on_start = false);
+                               bool open_edit_form_on_start = false,
+                               bool open_tables_on_start = false);
 
     private:
         native::button _action;
@@ -380,6 +382,7 @@ namespace vision
         bool _open_properties_on_start = false;
         bool _open_settings_on_start = false;
         bool _open_edit_form_on_start = false;
+        bool _open_tables_on_start = false;
 
         int _open_image_command = 0;
         int _copy_text_command = 0;

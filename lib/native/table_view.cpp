@@ -17,6 +17,7 @@
 #include <native/theme.h>
 
 #include "table_render.h"
+#include "table_input.h"
 #include "table_visible_rows.h"
 #include "classic_scrollbar.h"
 
@@ -59,9 +60,24 @@ namespace native
             return true;
         });
         on_mouse_click.connect([this](mouse_event event) {
-            return event.button == mouse_button::left &&
-                   event.action == mouse_action::release &&
+            if (event.button != mouse_button::left) return false;
+            if (event.action == mouse_action::press)
+                return detail::begin_table_column_drag(*this, event.position);
+            return detail::end_table_column_drag(*this, event.position) ||
                    detail::handle_table_click(*this, event.position);
+        });
+        on_mouse_move.connect([this](point position) {
+            return detail::move_table_column_drag(*this, position);
+        });
+        on_mouse_leave.connect([this](point) {
+            detail::leave_table_header(*this);
+            return false;
+        });
+        on_mouse_cancel.connect([this](mouse_cancel_reason reason) {
+            // Backend hosts retain implicit capture until the physical release.
+            if (reason != mouse_cancel_reason::left_client)
+                detail::cancel_table_column_drag(*this);
+            return false;
         });
         on_mouse_wheel.connect([this](mouse_wheel_event event) {
             if (event.direction == wheel_direction::horizontal) {
@@ -622,10 +638,11 @@ namespace native
         const theme::metrics metrics = appearance.defaults();
         const theme::palette colors = appearance.native_palette();
         const bool sorted = _sort && _sort->column == column.id;
-        const int indicator_width = sorted
-                                        ? std::min<int>(
-                                              12, bounds.d.w)
-                                        : 0;
+        const int side = std::max(0, std::min({
+            metrics.sort_indicator_size,
+            static_cast<int>(bounds.d.w) - metrics.header_padding_x * 2,
+            static_cast<int>(bounds.d.h) - 6}));
+        const int indicator_width = sorted ? side + metrics.header_padding_x : 0;
         graphics.set_font(font_t::stock(font_role::control))
             .set_ink(state.disabled ? colors.button_disabled_text
                                     : colors.button_text)
@@ -644,11 +661,9 @@ namespace native
                             text_valign::center,
                             text_overflow::ellipsis,
                             true});
-        if (sorted) {
-            const int side = std::max(
-                3, std::min(8, static_cast<int>(bounds.d.h) - 6));
+        if (sorted && side > 0) {
             appearance.draw_sort_indicator(
-                rect(static_cast<coord>(bounds.x2() - side - 4),
+                rect(static_cast<coord>(bounds.x2() - side - metrics.header_padding_x),
                      static_cast<coord>(
                          bounds.p.y +
                          (static_cast<int>(bounds.d.h) - side) / 2),

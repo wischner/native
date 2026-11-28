@@ -16,8 +16,13 @@
 
 #include <native.h>
 
+#include "../lib/native/table_input.h"
+#include "../lib/native/table_render.h"
+
 #if defined(__HAIKU__)
 #include <Application.h>
+#include <List.h>
+#include <MessageFilter.h>
 #include <Region.h>
 #include <ScrollBar.h>
 #include <TabView.h>
@@ -314,11 +319,134 @@ namespace
             return true;
         }
 
+        // Exercise shared divider geometry and peer lifetime on a live view.
+        void check_table_dividers() {
+            using namespace native;
+            table_view table(0, 0, 300, 160);
+            table_column first{1, "First", 100};
+            first.min_width = 60;
+            first.max_width = 180;
+            first.sortable = true;
+            table_column hidden{2, "Hidden", 50};
+            hidden.visible = false;
+            table_column last{3, "Last", 100};
+            table.set_columns({first, hidden, last})
+                .set_fill_last_column(false)
+                .set_data_mode(table_data_mode::virtualized);
+            table.set_parent(this);
+            table.create();
+            table.show();
+            table.set_cursor(mouse_cursor::crosshair);
+            int resized = 0, sorted = 0;
+            table.on_column_resize.connect([&](table_column_id id, dim width) {
+                ++resized;
+                expect(id == 1 && table.get_columns()[0].width == width,
+                       "resize updates the semantic cache before notifying");
+                return true;
+            });
+            table.on_sort_request.connect([&](table_sort) {
+                ++sorted;
+                return true;
+            });
+            expect(detail::begin_table_column_drag(table, {100, 5}),
+                   "visible divider starts a drag");
+            detail::move_table_column_drag(table, {150, 5});
+            expect(table.get_columns()[0].width == 150 && resized == 1,
+                   "divider moves continuously without sorting");
+            detail::move_table_column_drag(table, {100, 5});
+            expect(table.get_columns()[0].width == 100 && resized == 2,
+                   "dragging back restores the starting width");
+            expect(detail::end_table_column_drag(table, {100, 5}) &&
+                       resized == 2 && sorted == 0 &&
+                       table.get_cursor() == mouse_cursor::crosshair,
+                   "release is consumed once and restores the cursor");
+            detail::begin_table_column_drag(table, {100, 5});
+            detail::move_table_column_drag(table, {-500, 200});
+            expect(table.get_columns()[0].width == 60,
+                   "drag outside the table clamps to the minimum");
+            detail::end_table_column_drag(table, {500, 200});
+            expect(table.get_columns()[0].width == 180 && resized == 4,
+                   "outside release clamps to the maximum");
+            int divider_width = 0;
+            table.set_columns_resizable(false);
+            expect(!detail::table_resize_column_at(table, {180, 5}, divider_width),
+                   "table resize flag disables divider gestures");
+            table.set_columns_resizable(true);
+            first.resizable = false;
+            table.set_columns({first, hidden, last});
+            expect(!detail::table_resize_column_at(table, {100, 5}, divider_width),
+                   "fixed column cannot be resized");
+            first.resizable = true;
+            table.set_columns({first, hidden, last}).set_header_visible(false);
+            expect(!detail::begin_table_column_drag(table, {100, 5}),
+                   "hidden headers cannot start a divider gesture");
+            table.set_header_visible(true).set_fill_last_column(true);
+            int fitted_width = 0;
+            expect(detail::table_resize_column_at(table, {299, 5},
+                       fitted_width) == 3 && fitted_width == 200,
+                   "last divider hit uses its fitted visible width");
+            detail::begin_table_column_drag(table, {299, 5});
+            detail::end_table_column_drag(table, {299, 5});
+            expect(table.get_columns()[2].width == 100,
+                   "clicking the fitted divider does not change its width");
+            table.set_vertical_scrollbar_policy(scrollbar_policy::always);
+            const auto body = detail::table_body_bounds(table,
+                theme::create(get_gpx())->defaults());
+            expect(detail::table_resize_column_at(table,
+                       {static_cast<coord>(body.x2() - 1), 5}, fitted_width) == 3 &&
+                       fitted_width == static_cast<int>(body.d.w) - 100,
+                   "fitted last divider stays before the native scrollbar strip");
+            table.set_vertical_scrollbar_policy(scrollbar_policy::automatic);
+            table.set_fill_last_column(false);
+            table.set_column_width(1, 180).set_column_width(3, 180);
+            table.on_native_scroll(0, 40);
+            expect(detail::table_resize_column_at(table, {140, 5},
+                       fitted_width) == 1,
+                   "divider hit accounts for horizontal scrolling");
+            detail::begin_table_column_drag(table, {140, 5});
+            table.remove_column(1);
+            detail::move_table_column_drag(table, {160, 5});
+            expect(detail::end_table_column_drag(table, {160, 5}) && resized == 4,
+                   "removing a dragged column safely consumes its release");
+            table.set_columns({first, hidden, last});
+            table.on_native_scroll(0, 0);
+            detail::begin_table_column_drag(table, {100, 5});
+            table.on_native_mouse_enter({100, 5});
+            table.on_native_mouse_cancel(mouse_cancel_reason::focus_lost);
+            expect(!detail::table_column_dragging(table),
+                   "pointer cancellation clears the divider gesture");
+            detail::begin_table_column_drag(table, {40, 5});
+            detail::end_table_column_drag(table, {40, 5});
+            expect(sorted == 1 && table.get_sort()->column == 1,
+                   "header click sorts on release");
+            detail::begin_table_column_drag(table, {40, 5});
+            detail::move_table_column_drag(table, {160, 5});
+            detail::end_table_column_drag(table, {160, 5});
+            expect(table.get_columns().back().id == 1 && sorted == 1,
+                   "header center drag reorders by stable ID without sorting");
+            table.set_columns({first, hidden, last});
+            table.set_column_width(1, 180).set_column_width(3, 180);
+            table.on_native_scroll(0, 60);
+            table.on_native_column_resize(1, 60);
+            expect(table.get_horizontal_scroll_offset() == 0,
+                   "shrinking below the viewport clamps horizontal scroll");
+            table.set_columns({first, hidden, last});
+            table.on_column_resize.connect([&](table_column_id, dim) {
+                table.destroy();
+                return true;
+            });
+            detail::begin_table_column_drag(table, {100, 5});
+            detail::move_table_column_drag(table, {130, 5});
+            expect(!table.get_created(),
+                   "resize callback may destroy its table safely");
+        }
+
         void run_checks() {
             try {
 #if defined(__HAIKU__)
                 check_haiku_views();
 #endif
+                check_table_dividers();
                 for (auto side : {native::tab_placement::top,
                                   native::tab_placement::bottom,
                                   native::tab_placement::left,
@@ -535,6 +663,40 @@ namespace
                 _table.set_selected_rows({2});
                 _table.set_grid_lines(native::table_grid_lines::horizontal);
                 _table_selection_events = 0;
+
+                // The native title's pixel-copy resize duplicates spanning
+                // group labels. Divider messages must bypass that path for
+                // the entire drag, including reversals and release.
+                BView *title = table->FindView("title_view");
+                BColumn *column = table->ColumnAt(0);
+                expect(title && title->FilterList() && column,
+                    "native table header has a divider input adapter");
+                if (title && title->FilterList() && column) {
+                    const float initial = column->Width();
+                    const BPoint start(std::max(15.0f, table->LatchWidth()) + initial, 8);
+                    const auto dispatch = [&](uint32 kind, BPoint point) {
+                        BMessage message(kind);
+                        message.AddPoint("where", point);
+                        message.AddInt32("buttons", B_PRIMARY_MOUSE_BUTTON);
+                        BHandler *target = title;
+                        for (int32 index = 0; index < title->FilterList()->CountItems(); ++index) {
+                            auto *filter = static_cast<BMessageFilter *>(
+                                title->FilterList()->ItemAt(index));
+                            if (filter->Filter(&message, &target) == B_SKIP_MESSAGE)
+                                return true;
+                        }
+                        return false;
+                    };
+                    expect(dispatch(B_MOUSE_DOWN, start),
+                        "divider press bypasses native pixel-copy tracking");
+                    expect(dispatch(B_MOUSE_MOVED, start + BPoint(27, 0)) &&
+                        column->Width() == initial + 27 && table->RowAt(0) == group,
+                        "drag updates native widths while keeping the grouped rows");
+                    expect(dispatch(B_MOUSE_MOVED, start) && column->Width() == initial,
+                        "resize reversal redraws from the original width");
+                    expect(dispatch(B_MOUSE_UP, start),
+                        "release cannot resume native pixel-copy tracking");
+                }
             }
 
             auto *vertical = dynamic_cast<BScrollBar *>(

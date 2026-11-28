@@ -10,6 +10,7 @@
 #import <dispatch/dispatch.h>
 #include <native.h>
 #include "../lib/native/platforms/mac/globals.h"
+#include "../lib/native/post_backend.h"
 #include <iostream>
 #include <cmath>
 #include <cstdlib>
@@ -213,6 +214,88 @@ namespace
         }
     }
 
+    // Exercise UAT headers independently of unrelated picker/presentation checks.
+    void table_header_checks(native::app_wnd &root) {
+        native::table_store store({{1, {{1, {"One"}}}}, {2, {{1, {"Two"}}}}});
+        store.set_groups({{10, "Documents", 0, 1, true, true},
+                          {20, "Images", 1, 1, true, true}});
+        native::table_column name{1, "Name", 160};
+        name.sortable = true;
+        native::table_view table(10, 10, 400, 200);
+        table.set_model(&store).set_columns({name, {2, "Size", 120}});
+        attach(table, root);
+        auto *peer = mac::table_view_bindings.object_from_handle(&table);
+        table.set_group_expanded(10, false).set_group_expanded(20, false);
+        render(peer->scroll);
+        const auto check_groups = [&] {
+            const NSRect first = [peer->table rectOfRow:0];
+            const NSRect second = [peer->table rectOfRow:1];
+            expect([peer->table numberOfRows] == 2 &&
+                std::abs(first.size.height - second.size.height) < 0.01 &&
+                std::abs(NSMaxY(first) - NSMinY(second)) < 0.01,
+                "collapsed group bands have equal heights and no section gap");
+        };
+        check_groups();
+        table.set_group_expanded(10, true);
+        render(peer->scroll);
+        table.set_group_expanded(10, false);
+        render(peer->scroll);
+        check_groups();
+        for (const bool ascending : {true, false}) {
+            [peer->table setSortDescriptors:@[
+                [NSSortDescriptor sortDescriptorWithKey:@"1" ascending:ascending]]];
+            native::detail::drain_posted_work();
+            expect(table.get_sort() && table.get_sort()->column == 1 &&
+                table.get_sort()->direction == (ascending
+                    ? native::sort_direction::ascending : native::sort_direction::descending),
+                "native Name sorting reaches the portable table after header dispatch");
+        }
+        render(peer->scroll);
+        NSTableHeaderView *header = [peer->table headerView];
+        const auto event = [&](NSEventType type, NSPoint point) {
+            return [NSEvent mouseEventWithType:type location:point modifierFlags:0
+                timestamp:0 windowNumber:[[header window] windowNumber] context:nil
+                eventNumber:1 clickCount:1 pressure:1];
+        };
+        for (const CGFloat offset : {-7.0, 7.0}) {
+            NSTableColumn *column = [[peer->table tableColumns] firstObject];
+            const CGFloat initial = [column width];
+            const auto tile = [header headerRectOfColumn:0];
+            const auto start = [header convertPoint:
+                NSMakePoint(NSMaxX(tile) + offset, NSMidY(tile)) toView:nil];
+            // Release over the document, then enter it again after cursor reset.
+            const auto finish = NSMakePoint(start.x + 37, start.y - 80);
+            [NSApp postEvent:event(NSEventTypeLeftMouseDragged, finish) atStart:NO];
+            [NSApp postEvent:event(NSEventTypeLeftMouseUp, finish) atStart:NO];
+            [header mouseDown:event(NSEventTypeLeftMouseDown, start)];
+            expect(table.get_columns().front().id == 1 &&
+                table.get_columns().front().width == static_cast<native::dim>(initial + 37),
+                "both sides of the divider resize without reordering");
+            [[header window] resetCursorRects];
+            [[NSCursor resizeLeftRightCursor] set];
+            [peer->table cursorUpdate:event(NSEventTypeMouseMoved, finish)];
+            expect([[NSCursor currentCursor] isEqual:[NSCursor arrowCursor]],
+                "entering the body clears a stale resize cursor after tracking");
+            render(peer->scroll);
+            check_groups();
+        }
+        for (const CGFloat offset : {-10.0, 10.0}) {
+            const auto tile = [header headerRectOfColumn:0];
+            const CGFloat width = [[[peer->table tableColumns] firstObject] width];
+            const auto start = [header convertPoint:
+                NSMakePoint(NSMaxX(tile) + offset, NSMidY(tile)) toView:nil];
+            const auto finish = NSMakePoint(start.x + (offset < 0 ? 90 : -90), start.y);
+            [NSApp postEvent:event(NSEventTypeLeftMouseDragged, finish) atStart:NO];
+            [NSApp postEvent:event(NSEventTypeLeftMouseUp, finish) atStart:NO];
+            [header mouseDown:event(NSEventTypeLeftMouseDown, start)];
+            native::detail::drain_posted_work();
+            expect([[[[peer->table tableColumns] firstObject] identifier] integerValue] == 1 &&
+                [[[peer->table tableColumns] firstObject] width] == width,
+                "the margin beyond the divider neither resizes nor reorders");
+        }
+        std::cout << "AppKit table header UAT regressions passed\n";
+    }
+
     void checks(native::app_wnd &root) {
         native_mac_presentation_checks(root);
         image_text_checks();
@@ -259,8 +342,8 @@ namespace
              NSTableViewSolidVerticalGridLineMask),
             "both grid axes use NSTableView's native grid drawing");
         if (@available(macOS 11.0, *))
-            expect([table_peer->table style] == NSTableViewStyleFullWidth,
-                "data tables use the native full-width grid style");
+            expect([table_peer->table style] == NSTableViewStylePlain,
+                "data tables use the native plain style without section padding");
         table.set_grid_lines(native::table_grid_lines::none);
         expect([table_peer->table gridStyleMask] == NSTableViewGridNone,
             "grid lines can be switched off without a painted overlay");
@@ -399,14 +482,16 @@ namespace
     }
 }
 
-int program(int, char **) {
+int program(int argc, char **argv) {
+    const bool table_headers = argc > 1 && std::string(argv[1]) == "--table-headers";
     native::app_wnd root("AppKit control regressions", 80, 80, 680, 500);
     root.on_wnd_create.connect([&] {
         auto *window = &root;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2),
             dispatch_get_main_queue(), ^{
             try {
-                checks(*window);
+                if (table_headers) table_header_checks(*window);
+                else checks(*window);
             } catch (const std::exception &error) {
                 std::cerr << error.what() << '\n';
                 ++failures;

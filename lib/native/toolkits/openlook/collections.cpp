@@ -26,6 +26,7 @@
 #include "../x_keyboard.h"
 #include "panel_painting.h"
 #include "../../table_render.h"
+#include "../../table_input.h"
 #include "../../mouse_state.h"
 
 namespace
@@ -801,6 +802,13 @@ namespace
             const native::detail::window_guard guard(*owner);
             if (auto *table =
                     dynamic_cast<native::table_view *>(owner)) {
+                const native::point position(event_x(event), event_y(event));
+                if (event_is_down(event) &&
+                    native::detail::begin_table_column_drag(*table, position))
+                    return NOTIFY_DONE;
+                if (!event_is_down(event) &&
+                    native::detail::end_table_column_drag(*table, position))
+                    return NOTIFY_DONE;
                 if (!event_is_down(event))
                     native::detail::handle_table_click(
                         *table,

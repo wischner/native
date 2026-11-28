@@ -475,14 +475,9 @@ namespace
         draw_sort_indicator(const native::rect &r,
                             native::sort_indicator_state direction,
                             const state &s) override {
-            return draw_native_arrow(
-                r,
-                direction == native::sort_indicator_state::ascending
-                    ? XmARROW_UP
-                    : XmARROW_DOWN,
-                s,
-                std::nullopt,
-                direction);
+            // Use the same flat filled triangle as the tree disclosure;
+            // XmeDrawArrow's button bevel consumes small header glyphs.
+            return draw_sort_indicator_fallback(r, direction, s);
         }
 
     protected:

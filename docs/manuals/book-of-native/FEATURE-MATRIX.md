@@ -9,6 +9,64 @@ boxes preserve/wrap paragraphs, allow scrolling, and traverse their buttons.
 
 # Feature Matrix
 
+## Table UAT phase and repairs (2026-11-28)
+
+The maintained [UAT phase](../../uat/README.md) starts with eight
+[table scenarios](../../uat/TABLES.md), an [issue register](../../uat/ISSUES.md),
+and preserved original observations. `vision --uat-tables` opens the fixture;
+the checklist script creates NOT RUN records and documentation validation
+checks the scenario IDs. UAT remains separate from build and regression evidence.
+
+Vision now sorts both models, including numeric names/sizes, Modified values
+and Type groups, while preserving stable IDs and collapsed-group state.
+Backend repairs cover native/fallback arrows, last-column content beside
+scrollbars, divider versus center gestures, viewport clamping, consistent GTK
+scrollbars, Haiku group repaint/scrollbar geometry, AppKit row heights/cursor
+cleanup, and ordered OPEN LOOK native-item teardown. The old OPEN LOOK SDK 1
+F5/cache defaults now select SDK 2.
+
+All eleven Docker builds and the authorized remote AppleClang build pass.
+Focused sorting/input/GTK pixel regressions and the AppKit table-header suite
+pass. The broader AppKit suite stops in a date-picker presentation check;
+Motif's classic-control suite reports an unsuppressed 800-byte tree-widget GC
+leak despite passing its control assertions. Windows/Haiku desktop UAT and the
+complete manual checklist remain pending. See the
+[implementation check report](../../uat/runs/2026-11-28-implementation.md) for
+commands/logs, the OPEN LOOK close/reopen observation and precise limits.
+
+The user's second Mac/Haiku pass reopened TBL-007, TBL-009 and TBL-010.
+The [retest record](../../uat/runs/2026-11-28-retest.md) preserves these failures
+and records the subsequent fixes and focused native regressions. The Mac plain
+table style removes section gaps; wider divider tracking and an inner reorder
+margin separate gestures, and document tracking restores the body cursor.
+Haiku divider tracking bypasses the SDK's pixel-copy resizing entirely.
+Manual visual acceptance of this revision remains pending.
+
+## Table header resizing (2026-11-28)
+
+All backends implement header-divider dragging, including the painted-table
+paths used by Athena, Motif, OPEN LOOK, Window Maker, SDL2, both GEM transports,
+GTK/elementary custom modes and Haiku virtual tables. Native Windows tracking,
+GTK width constraints, AppKit rebuild suppression and Haiku release
+notifications enforce the same semantic column contract. The simple `list`
+remains a headerless text control.
+
+The collection runtime regression exercises hidden/fixed columns, minimum
+and maximum widths, drag reversal, fitted last-column geometry, horizontal
+scrolling, cancellation, column removal and destruction from a resize
+callback. SDL's control regression also routes captured motion and release
+outside the table and checks that resizing does not sort or notify twice.
+
+Validation: all eleven Docker targets build (including both GEM transports,
+Windows and Haiku). Focused tests pass on SDL2, GTK Wayland, elementary,
+Athena, Motif, OPEN LOOK, Window Maker and both GEM transports. Athena uses
+real XTest divider dragging outside the table and checks keyboard traversal;
+SDL also reruns keyboard dispatch. GCC hosted builds use ASan/UBSan.
+Windows and Haiku native desktop interaction was not run for this change.
+The later UAT follow-up above includes the user-authorized remote macOS build
+and focused AppKit runtime checks.
+
+
 ## OPEN LOOK canvas resize and Scrollbar focus (2026-11-25)
 
 Resizing an OPEN LOOK canvas or collection did not emit `on_wnd_resize`:
@@ -1030,7 +1088,7 @@ the live walkthrough reproduced an empty split view and overflowing tab pages.
 The fixes use native pane allocation and `NSTabViewItem` page hosts. Expanded
 regressions cover both split orientations, all tab placements and resizing,
 native grid toggling, virtual million-row scrolling and row-height reset.
-Tables use full-width AppKit grids and native row views with stronger dynamic
+Tables use plain-style AppKit grids and native row views with stronger dynamic
 system-derived grid/stripe colors; native scroll state updates the portable
 viewport cache. Follow-up regressions cover upright image glyph pixels and
 straight-alpha text blending, single-open accordion scrollbar ownership and

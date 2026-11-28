@@ -9,6 +9,7 @@
 #include "table_render.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <limits>
 #include <optional>
 
@@ -329,11 +330,17 @@ namespace native::detail
                 control.draw_header_background(
                     graphics, *painter, column, cell_bounds,
                     header_state);
+                // The corner above a scrollbar is background only. Keep
+                // text, sort glyph and resize divider within the data column,
+                // including when a native scrollbar occupies the full edge.
+                const rect content_bounds(cell_bounds.p,
+                    size(static_cast<dim>(rendered_width(layout, column)),
+                         cell_bounds.d.h));
                 control.draw_header_content(
-                    graphics, *painter, column, cell_bounds,
+                    graphics, *painter, column, content_bounds,
                     header_state);
                 control.draw_header_border(
-                    graphics, *painter, column, cell_bounds,
+                    graphics, *painter, column, content_bounds,
                     header_state);
                 column_x += width;
             }
@@ -453,6 +460,48 @@ namespace native::detail
         offset_graphics translated(
             graphics, origin, control.get_dimensions());
         draw_table_view(control, translated);
+    }
+
+    table_column_id table_resize_column_at(const table_view &control,
+                                           point position, int &width) {
+        if (!control.get_input_enabled() ||
+            !control.get_columns_resizable() ||
+            !control.get_header_visible() || position.x < 0 ||
+            position.x >= control.get_dimensions().w || position.y < 0)
+            return 0;
+        theme::metrics metrics = control._theme_metrics;
+        metrics.header_height = control._native_header_height;
+        const geometry layout = table_geometry(control, metrics);
+        if (position.y >= layout.header)
+            return 0;
+        int edge = -control.get_horizontal_scroll_offset();
+        for (const auto &column : control.get_columns()) {
+            if (!column.visible) continue;
+            edge += rendered_width(layout, column);
+            if (column.resizable && std::abs(position.x - edge) <= 4) {
+                width = rendered_width(layout, column);
+                return column.id;
+            }
+        }
+        return 0;
+    }
+
+    table_column_id table_header_column_at(const table_view &control,
+                                           point position) {
+        if (!control.get_input_enabled() || !control.get_header_visible() ||
+            position.x < 0 || position.x >= control.get_dimensions().w ||
+            position.y < 0) return 0;
+        auto metrics = control._theme_metrics;
+        metrics.header_height = control._native_header_height;
+        const auto layout = table_geometry(control, metrics);
+        if (position.y >= layout.header) return 0;
+        int edge = -control.get_horizontal_scroll_offset();
+        for (const auto &column : control.get_columns()) {
+            if (!column.visible) continue;
+            edge += rendered_width(layout, column);
+            if (position.x < edge) return column.id;
+        }
+        return 0;
     }
 
     bool begin_table_scrollbar_drag(table_view &control,
@@ -589,7 +638,7 @@ namespace native::detail
             for (const auto &column : control.get_columns()) {
                 if (!column.visible)
                     continue;
-                const int width = rendered_header_width(layout, column);
+                const int width = rendered_width(layout, column);
                 if (x >= 0 && x < width) {
                     control.on_native_sort_request(column.id);
                     return true;

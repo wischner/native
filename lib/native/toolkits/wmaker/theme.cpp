@@ -558,14 +558,8 @@ namespace
             const native::rect &bounds,
             native::sort_indicator_state direction,
             const state &element_state) override {
-            const theme_target target = target_from(_g);
-            W_Pixmap *image = target.screen
-                ? (direction == native::sort_indicator_state::ascending
-                       ? target.screen->upArrow
-                       : target.screen->downArrow)
-                : nullptr;
-            return draw_native_pixmap(
-                bounds, image, std::nullopt, direction, element_state);
+            return draw_sort_indicator_fallback(
+                bounds, direction, element_state);
         }
 
     protected:

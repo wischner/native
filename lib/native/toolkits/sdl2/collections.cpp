@@ -18,6 +18,7 @@
 #include "../../classic_scrollbar.h"
 #include "../../code_render.h"
 #include "../../table_render.h"
+#include "../../table_input.h"
 #include "globals.h"
 
 namespace
@@ -369,6 +370,13 @@ namespace linux::sdl2
                                  bool pressed,
                                  bool released,
                                  int clicks) {
+        if (released) {
+            for (auto *table : table_views)
+                if (table && root_of(table) == owner &&
+                    native::detail::end_table_column_drag(
+                        *table, local_point(*table, x, y)))
+                    return true;
+        }
         if (released && finish_scrollbar_pointer(owner, x, y))
             return true;
         for (auto iterator = code_edits.rbegin();
@@ -401,6 +409,9 @@ namespace linux::sdl2
                 handle_text_edit_mouse(owner, x, y, true);
                 control->on_native_focus(true);
                 SDL_StartTextInput();
+                if (native::detail::begin_table_column_drag(
+                        *control, local_point(*control, x, y)))
+                    return true;
                 auto *state = table_view_bindings.object_from_handle(control);
                 if (state && native::detail::begin_table_scrollbar_drag(
                         *control,
@@ -598,6 +609,17 @@ namespace linux::sdl2
     }
 
     bool handle_collection_motion(native::wnd *owner, int x, int y) {
+        for (auto *table : table_views) {
+            if (!table || root_of(table) != owner) continue;
+            if (native::detail::table_column_dragging(*table))
+                return native::detail::move_table_column_drag(
+                    *table, local_point(*table, x, y));
+            if (visible(*table) && hit(*table, x, y))
+                native::detail::move_table_column_drag(
+                    *table, local_point(*table, x, y));
+            else
+                native::detail::leave_table_header(*table);
+        }
         for (auto *control : table_views) {
             auto *state = control
                 ? table_view_bindings.object_from_handle(control)

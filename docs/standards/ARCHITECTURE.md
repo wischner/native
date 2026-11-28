@@ -1303,6 +1303,17 @@ ordered, disjoint logical row ranges. Expansion is view state: collapsing a
 group hides display rows without removing logical rows, stable selection, or
 search results. `find_and_reveal()` may expand a group to reveal the match.
 
+All table adapters support dragging visible header dividers in both data
+modes. The table-wide resize flag and each column's `resizable` flag must
+both permit the gesture. Widths remain within the column's minimum and
+maximum; a resize release must not also sort or activate a row. Painted
+adapters share divider geometry with their renderer, including horizontal
+scrolling and trailing-column fitting, and keep drag state in the window
+peer. Native adapters retain their toolkit's header interaction. Each changed
+width emits one resize notification; a continuous drag may emit several, but
+unchanged widths emit none. Cancellation and destruction release gesture
+state without inventing a click.
+
 Programmatic model, selection, sort-indicator, column, group, and scroll
 changes update native state without emitting user-action signals. Native
 selection, activation, sort, resize, reorder, and disclosure actions update
@@ -1377,6 +1388,17 @@ model that proves cells are requested only for visible rows.
 
 Portable table pointer input preserves Ctrl toggling and Shift display-row
 ranges in multiple-selection mode; native adapters retain the same modifiers.
+
+### Table header acceptance
+
+Header resize and reorder gestures are distinct: divider dragging resizes;
+center dragging reorders when enabled; clicks request model sorting. A resize
+that shrinks content clamps the horizontal viewport. Indicators must fit the
+header and use native glyphs or the same filled-triangle family as disclosure.
+Adapters must leave pointer shape and painting functional after gestures and
+window closure. The [table UAT catalogue](../uat/TABLES.md) records acceptance
+steps; build/runtime evidence and manual desktop results remain separate.
+
 
 ## 14. Source editing
 

@@ -152,6 +152,7 @@ target_sources(native PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/table_view.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/table_view_model.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/table_render.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/table_input.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/theme.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/input_geometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/app.cpp

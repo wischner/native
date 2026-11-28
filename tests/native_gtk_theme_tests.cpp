@@ -227,6 +227,23 @@ void test_native_gtk_theme(native::app_wnd &window) {
                      "gtk-application-prefer-dark-theme",
                      dark,
                      nullptr);
+        // Small header indicators must contain a complete, direction-specific
+        // native glyph; a mapped header background alone is insufficient.
+        img up(24, 24), down(24, 24);
+        up.get_gpx().clear(rgba(0, 0, 0, 0));
+        down.get_gpx().clear(rgba(0, 0, 0, 0));
+        theme::create(up.get_gpx())->draw_sort_indicator(
+            rect(4, 4, 16, 16), sort_indicator_state::ascending, {});
+        theme::create(down.get_gpx())->draw_sort_indicator(
+            rect(4, 4, 16, 16), sort_indicator_state::descending, {});
+        int up_ink = 0, down_ink = 0, differences = 0;
+        for (int pixel = 0; pixel < 24 * 24; ++pixel) {
+            up_ink += up.pixels()[pixel].a > 0;
+            down_ink += down.pixels()[pixel].a > 0;
+            differences += std::memcmp(up.pixels() + pixel, down.pixels() + pixel, sizeof(rgba)) != 0;
+        }
+        if (up_ink < 5 || down_ink < 5 || differences < 5)
+            throw std::runtime_error("GTK sort indicators are missing or directionless");
         if (proof) {
             auto appearance = theme::create(proof->get_gpx());
             auto &g = proof->get_gpx();

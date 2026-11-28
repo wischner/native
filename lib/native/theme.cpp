@@ -727,15 +727,14 @@ namespace native
         if (!bounds.d.w || !bounds.d.h)
             return *this;
         const palette colors = native_palette();
-        const int side = std::max(
-            3, std::min<int>(bounds.d.w, bounds.d.h));
+        const int side = std::min<int>(bounds.d.w, bounds.d.h);
         const int left = bounds.p.x +
                          (static_cast<int>(bounds.d.w) - side) / 2;
         const int top = bounds.p.y +
                         (static_cast<int>(bounds.d.h) - side) / 2;
         const int right = left + side - 1;
         const int bottom = top + side - 1;
-        const int middle = left + side / 2;
+        const int middle = (left + right) / 2;
         const std::vector<point> arrow =
             direction == sort_indicator_state::ascending
                 ? std::vector<point>{

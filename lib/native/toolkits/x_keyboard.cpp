@@ -23,6 +23,25 @@
 
 namespace
 {
+    // FocusOut also describes moves into descendants and queued old focus.
+    // Only cancel a subtree after native focus has actually left it.
+    bool focus_within(Display *display, Window window) {
+        Window focused = None;
+        int revert = 0;
+        XGetInputFocus(display, &focused, &revert);
+        while (focused != None && focused != PointerRoot) {
+            if (focused == window) return true;
+            Window root = None, parent = None, *children = nullptr;
+            unsigned count = 0;
+            const bool queried = XQueryTree(display, focused, &root,
+                                            &parent, &children, &count);
+            if (children) XFree(children);
+            if (!queried || focused == root) break;
+            focused = parent;
+        }
+        return false;
+    }
+
     struct x_key_state
     {
         std::array<native::key_code, 256> keys{};
@@ -245,7 +264,11 @@ namespace native::detail
         if (dispatch_x_tab(owner, event)) return true;
         const window_guard guard(owner);
         if (event.type == FocusIn) { owner.on_native_focus(true); return !guard.alive(); }
-        if (event.type == FocusOut) { owner.on_native_focus(false); return !guard.alive(); }
+        if (event.type == FocusOut) {
+            if (!focus_within(event.xfocus.display, event.xfocus.window))
+                owner.on_native_focus(false);
+            return !guard.alive();
+        }
         if (event.type == ButtonPress) {
             reset_input(owner);
             if (!guard.alive()) return true;

@@ -23,6 +23,7 @@
 #include "globals.h"
 #include "../x_keyboard.h"
 #include "../../table_render.h"
+#include "../../table_input.h"
 
 namespace
 {
@@ -567,8 +568,7 @@ namespace
             break;
         case FocusIn:
         case FocusOut: {
-            const bool focused = event->type == FocusIn;
-            owner->on_native_focus(focused);
+            native::detail::dispatch_x_keyboard(*owner, *event);
             break;
         }
         case KeyPress:
@@ -674,6 +674,13 @@ namespace
             const native::detail::window_guard click_guard(*owner);
             if (auto *table =
                     dynamic_cast<native::table_view *>(owner)) {
+                const auto position = native::point(event->xbutton.x, event->xbutton.y);
+                if (event->type == ButtonPress &&
+                    native::detail::begin_table_column_drag(*table, position))
+                    return;
+                if (event->type == ButtonRelease &&
+                    native::detail::end_table_column_drag(*table, position))
+                    return;
                 if (event->type == ButtonRelease)
                     native::detail::handle_table_click(
                         *table,

@@ -15,9 +15,12 @@
 #include <Bitmap.h>
 #include <ColumnListView.h>
 #include <ColumnTypes.h>
+#include <Cursor.h>
 #include <Font.h>
 #include <Message.h>
+#include <MessageFilter.h>
 #include <String.h>
+#include <ScrollBar.h>
 #include <View.h>
 #include <Window.h>
 
@@ -31,6 +34,115 @@
 namespace
 {
     constexpr uint32 group_change_message = 0x6e746772;
+    constexpr uint32 column_resize_message = 0x6e746372;
+
+    // Own divider tracking to avoid the SDK pixel-copy resize path: group
+    // labels span columns and must stay fixed while their boundaries move.
+    class header_resize_filter final : public BMessageFilter
+    {
+    public:
+        header_resize_filter(BColumnListView &view, native::table_view &owner)
+            : BMessageFilter(B_ANY_DELIVERY, B_ANY_SOURCE), _view(view),
+              _owner(owner) {}
+
+        filter_result Filter(BMessage *message, BHandler **) override {
+            if (message->what == B_MOUSE_DOWN) {
+                int32 buttons = 0;
+                message->FindInt32("buttons", &buttons);
+                if (!(buttons & B_PRIMARY_MOUSE_BUTTON)) return B_DISPATCH_MESSAGE;
+                _before = BMessage(column_resize_message);
+                _tracking = true;
+                _moved = false;
+                _sort_field = -1;
+                _resize_field = -1;
+                message->FindPoint("where", &_start);
+                float left = std::max(15.0f, _view.LatchWidth());
+                for (int32 index = 0; index < _view.CountColumns(); ++index) {
+                    const auto *column = _view.ColumnAt(index);
+                    _before.AddInt32("field", column->LogicalFieldNum());
+                    _before.AddFloat("width", column->Width());
+                    if (!column->IsVisible()) continue;
+                    const float right = left + column->Width();
+                    const auto field = column->LogicalFieldNum();
+                    const auto &columns = _owner.get_columns();
+                    if (_owner.get_columns_resizable() && field >= 0 &&
+                        static_cast<std::size_t>(field) < columns.size() &&
+                        columns[field].resizable && std::abs(_start.x - right) <= 4) {
+                        _resize_field = field;
+                        _initial_width = column->Width();
+                    }
+                    if (_start.x > left + 4 && _start.x < right - 4)
+                        _sort_field = column->LogicalFieldNum();
+                    left = right + 1;
+                }
+                if (_resize_field >= 0) {
+                    auto *title = _view.FindView("title_view");
+                    title->SetMouseEventMask(B_POINTER_EVENTS, B_LOCK_WINDOW_FOCUS);
+                    const BCursor cursor(B_CURSOR_ID_RESIZE_EAST_WEST);
+                    title->SetViewCursor(&cursor, true);
+                    return B_SKIP_MESSAGE;
+                }
+            } else if (_tracking && message->what == B_MOUSE_MOVED) {
+                BPoint position;
+                if (message->FindPoint("where", &position) == B_OK)
+                    _moved = _moved || std::abs(position.x - _start.x) >= 5 ||
+                        std::abs(position.y - _start.y) >= 5;
+                if (_resize_field >= 0) {
+                    resize(position);
+                    return B_SKIP_MESSAGE;
+                }
+            } else if (_tracking && message->what == B_MOUSE_UP && _view.Window()) {
+                _tracking = false;
+                BPoint position;
+                if (message->FindPoint("where", &position) == B_OK)
+                    _moved = _moved || std::abs(position.x - _start.x) >= 5 ||
+                        std::abs(position.y - _start.y) >= 5;
+                const bool resized = _resize_field >= 0;
+                if (resized) {
+                    resize(position);
+                    _resize_field = -1;
+                    _view.FindView("title_view")->SetViewCursor(B_CURSOR_SYSTEM_DEFAULT, true);
+                } else if (!_moved) {
+                    _before.AddInt32("sort-field", _sort_field);
+                }
+                _view.Window()->PostMessage(&_before, &_view);
+                _before.MakeEmpty();
+                if (resized) return B_SKIP_MESSAGE;
+            }
+            return B_DISPATCH_MESSAGE;
+        }
+
+    private:
+        // Redraw from the new widths without copying any old group pixels.
+        void resize(BPoint position) {
+            float width = std::max(15.0f, _view.LatchWidth());
+            for (int32 index = 0; index < _view.CountColumns(); ++index) {
+                auto *column = _view.ColumnAt(index);
+                if (column->LogicalFieldNum() == _resize_field)
+                    column->SetWidth(std::clamp(_initial_width + position.x - _start.x,
+                        column->MinWidth(), column->MaxWidth()));
+                if (column->IsVisible()) width += column->Width() + 1;
+            }
+            auto *title = _view.FindView("title_view");
+            if (auto *bar = title->ScrollBar(B_HORIZONTAL)) {
+                const float visible = title->Bounds().Width();
+                bar->SetRange(0, std::max(0.0f, width - visible));
+                bar->SetProportion(std::min(1.0f, visible / width));
+            }
+            title->Invalidate();
+            _view.ScrollView()->Invalidate();
+        }
+
+        BColumnListView &_view;
+        native::table_view &_owner;
+        int32 _resize_field = -1;
+        float _initial_width = 0;
+        BMessage _before;
+        BPoint _start;
+        int32 _sort_field = -1;
+        bool _tracking = false;
+        bool _moved = false;
+    };
 
     std::optional<native::table_group> group_for_row(
         native::table_model &model,
@@ -75,11 +187,31 @@ namespace
                             const native::table_column &column)
             : BTitledColumn(column.title.c_str(),
                             column.width,
-                            column.min_width,
-                            column.max_width,
+                            column.resizable ? column.min_width : column.width,
+                            column.resizable ? column.max_width : column.width,
                             B_ALIGN_LEFT)
             , _owner(owner)
             , _column(column) {}
+
+        void DrawTitle(BRect bounds, BView *target) override {
+            auto title = bounds;
+            const auto sort = _owner.get_sort();
+            const bool sorted = sort && sort->column == _column.id;
+            if (sorted) title.right -= 16;
+            BTitledColumn::DrawTitle(title, target);
+            if (!sorted) return;
+            haiku::scoped_gpx_target drawing_target(_owner, target);
+            auto &graphics = _owner.get_gpx();
+            const native::gpx_state restore(graphics);
+            const native::rect arrow(bounds.right - 14,
+                bounds.top + (bounds.Height() - 11) / 2, 12, 12);
+            graphics.set_clip(arrow);
+            auto appearance = native::theme::create(graphics);
+            appearance->draw_sort_indicator(arrow,
+                sort->direction == native::sort_direction::ascending
+                    ? native::sort_indicator_state::ascending
+                    : native::sort_indicator_state::descending, {});
+        }
 
         void DrawField(BField *field,
                        BRect bounds,
@@ -96,6 +228,7 @@ namespace
                     std::max<float>(0, bounds.Height() + 1)));
             native::gpx &graphics = _owner.get_gpx();
             haiku::scoped_gpx_target drawing_target(_owner, target);
+            const native::gpx_state restore(graphics);
             graphics.set_clip(cell_bounds);
             auto appearance = native::theme::create(graphics);
             native::theme::state state;
@@ -217,7 +350,10 @@ namespace
                                   B_NAVIGABLE,
                               B_FANCY_BORDER,
                               horizontal_scrollbar)
-            , _owner(owner) {}
+            , _owner(owner) {
+            if (auto *title = FindView("title_view"))
+                title->AddFilter(new header_resize_filter(*this, owner));
+        }
 
         void set_suppress(bool suppress) {
             _suppress = suppress;
@@ -335,6 +471,62 @@ namespace
         }
 
         void MessageReceived(BMessage *message) override {
+            if (message->what == column_resize_message) {
+                if (_suppress) return;
+                std::vector<std::pair<native::table_column_id, native::dim>> changes;
+                for (int32 index = 0; index < CountColumns(); ++index) {
+                    const auto *column = ColumnAt(index);
+                    const int32 field = column->LogicalFieldNum();
+                    int32 saved_field = -1;
+                    float before = column->Width();
+                    for (int32 saved = 0;
+                         message->FindInt32("field", saved, &saved_field) == B_OK;
+                         ++saved) {
+                        if (saved_field == field) {
+                            message->FindFloat("width", saved, &before);
+                            break;
+                        }
+                    }
+                    const auto &columns = _owner.get_columns();
+                    if (column->Width() != before && field >= 0 &&
+                        static_cast<std::size_t>(field) < columns.size())
+                        changes.emplace_back(columns[field].id,
+                            static_cast<native::dim>(std::clamp<float>(
+                                column->Width(), 0, 65535)));
+                }
+                int32 sort_field = -1;
+                message->FindInt32("sort-field", &sort_field);
+                const auto columns = _owner.get_columns();
+                const auto sort_id = sort_field >= 0 &&
+                    static_cast<std::size_t>(sort_field) < columns.size()
+                    ? columns[sort_field].id : 0;
+                std::vector<native::table_column_id> order;
+                for (int32 index = 0; index < CountColumns(); ++index) {
+                    const auto field = ColumnAt(index)->LogicalFieldNum();
+                    if (field >= 0 && static_cast<std::size_t>(field) < columns.size())
+                        order.push_back(columns[field].id);
+                }
+                const native::detail::window_guard guard(_owner);
+                for (const auto &[id, width] : changes) {
+                    _owner.on_native_column_resize(id, width);
+                    if (!guard.alive()) return;
+                }
+                ScrollView()->Invalidate();
+                bool reordered = false;
+                for (std::size_t index = 0; index < order.size(); ++index) {
+                    if (_owner.get_columns()[index].id == order[index]) continue;
+                    reordered = true;
+                    _owner.on_native_column_move(order[index], index);
+                    if (!guard.alive()) return;
+                }
+                if (reordered) {
+                    // Rebind logical field numbers after the native drag ends.
+                    _owner.set_columns(_owner.get_columns());
+                } else if (changes.empty() && sort_id) {
+                    _owner.on_native_sort_request(sort_id);
+                }
+                return;
+            }
             if (message && message->what == group_change_message) {
                 std::uint64_t group = 0;
                 bool expanded = false;

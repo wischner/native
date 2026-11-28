@@ -108,7 +108,7 @@
                 "pipeArgs": [
                     "--session",
                     "openlook-xephyr",
-                    "native-openlook-sdk:1"
+                    "native-openlook-sdk:2"
                 ],
                 "debuggerPath": "/usr/bin/gdb"
             },

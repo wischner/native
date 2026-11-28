@@ -9,6 +9,7 @@
 #include "globals.h"
 #include "index_model.h"
 #include "../../table_visible_rows.h"
+#include "../../table_render.h"
 #include <algorithm>
 #include <typeinfo>
 namespace
@@ -26,6 +27,69 @@ namespace
     GtkColumnView *view(table_view &owner) {
         return GTK_COLUMN_VIEW(state(owner).editor);
     }
+    // Both model paths use full-sized GTK scrollbars, without overlay animation.
+    void synchronize_scrollbars(table_view &owner) {
+        auto &peer = state(owner);
+        if (!peer.table_vertical) return;
+        const auto metrics = theme::create(owner.get_gpx())->defaults();
+        const auto body = detail::table_body_bounds(owner, metrics);
+        const auto dimensions = owner.get_dimensions();
+        const bool vertical = peer.portable_drawing && body.x2() < dimensions.w;
+        const bool horizontal = peer.portable_drawing && body.y2() < dimensions.h;
+        gtk_widget_set_visible(peer.table_vertical, vertical);
+        gtk_widget_set_visible(peer.table_horizontal, horizontal);
+        if (!peer.portable_drawing) return;
+        const int extent = metrics.scrollbar_extent;
+        gtk_widget_set_size_request(peer.table_vertical, extent, -1);
+        gtk_widget_set_size_request(peer.table_horizontal, -1, extent);
+        gtk_widget_set_margin_bottom(peer.table_vertical, horizontal ? extent : 0);
+        gtk_widget_set_margin_end(peer.table_horizontal, vertical ? extent : 0);
+        const auto page = std::max(1, int(body.d.h) /
+            std::max(1, int(owner.get_row_height().value_or(metrics.table_row_height))));
+        int width = 0;
+        for (const auto &column : owner.get_columns())
+            if (column.visible) width += column.width;
+        const bool updating = peer.updating;
+        peer.updating = true;
+        gtk_adjustment_configure(gtk_scrollbar_get_adjustment(GTK_SCROLLBAR(peer.table_vertical)),
+            owner.get_vertical_scroll_row(), 0,
+            std::max<double>(page, owner.get_display_row_count()), 1, page, page);
+        gtk_adjustment_configure(gtk_scrollbar_get_adjustment(GTK_SCROLLBAR(peer.table_horizontal)),
+            owner.get_horizontal_scroll_offset(), 0,
+            std::max(width, int(body.d.w)), 16, body.d.w, body.d.w);
+        peer.updating = updating;
+    }
+
+    void create_scrollbars(table_view &owner, GtkWidget *overlay) {
+        auto &peer = state(owner);
+        peer.table_vertical = gtk_scrollbar_new(GTK_ORIENTATION_VERTICAL, nullptr);
+        peer.table_horizontal = gtk_scrollbar_new(GTK_ORIENTATION_HORIZONTAL, nullptr);
+        gtk_widget_set_halign(peer.table_vertical, GTK_ALIGN_END);
+        gtk_widget_set_valign(peer.table_vertical, GTK_ALIGN_FILL);
+        gtk_widget_set_halign(peer.table_horizontal, GTK_ALIGN_FILL);
+        gtk_widget_set_valign(peer.table_horizontal, GTK_ALIGN_END);
+        for (auto *bar : {peer.table_vertical, peer.table_horizontal}) {
+            gtk_overlay_add_overlay(GTK_OVERLAY(overlay), bar);
+            gtk_widget_set_visible(bar, false);
+            g_signal_connect(gtk_scrollbar_get_adjustment(GTK_SCROLLBAR(bar)),
+                "value-changed", G_CALLBACK(+[](GtkAdjustment *, gpointer data) {
+                    auto &owner = *static_cast<table_view *>(data);
+                    auto &peer = state(owner);
+                    if (peer.updating || !owner.get_created()) return;
+                    owner.on_native_scroll(
+                        static_cast<std::size_t>(gtk_adjustment_get_value(
+                            gtk_scrollbar_get_adjustment(GTK_SCROLLBAR(peer.table_vertical)))),
+                        static_cast<int>(gtk_adjustment_get_value(
+                            gtk_scrollbar_get_adjustment(GTK_SCROLLBAR(peer.table_horizontal)))));
+                }), &owner);
+        }
+        peer.layout_children = [&owner] { synchronize_scrollbars(owner); };
+        g_signal_connect(peer.drawing, "resize",
+            G_CALLBACK(+[](GtkDrawingArea *, int, int, gpointer data) {
+                synchronize_scrollbars(*static_cast<table_view *>(data));
+            }), &owner);
+    }
+
     void selection_changed(GtkSelectionModel *selection,
                            guint,
                            guint,
@@ -55,6 +119,7 @@ namespace native
     void table_view::create_native() {
         auto *columns = gtk_column_view_new(nullptr);
         auto *scroll = gtk_scrolled_window_new();
+        gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(scroll), false);
         gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scroll),
                                       columns);
         auto *overlay = gtk_overlay_new();
@@ -68,6 +133,7 @@ namespace native
         state(*this).drawing = drawing;
         state(*this).box = scroll;
         linux::wayland::configure_drawing(*this);
+        create_scrollbars(*this, overlay);
         synchronize_theme_metrics();
         apply_table();
         auto *keys = gtk_event_controller_key_new();
@@ -132,10 +198,14 @@ namespace native
                     auto *column =
                         gtk_column_view_sorter_get_primary_sort_column(
                             GTK_COLUMN_VIEW_SORTER(sorter));
-                    if (column)
-                        owner.on_native_sort_request(
-                            GPOINTER_TO_UINT(g_object_get_data(
-                                G_OBJECT(column), "native-id")));
+                    if (column) {
+                        const auto id = GPOINTER_TO_UINT(g_object_get_data(
+                            G_OBJECT(column), "native-id"));
+                        const detail::window_guard guard(owner);
+                        app::post([control = &owner, guard, id] {
+                            if (guard.alive()) control->on_native_sort_request(id);
+                        });
+                    }
                 }),
             this);
         g_signal_connect(
@@ -171,6 +241,7 @@ namespace native
             (get_model() && get_model()->group_count() != 0);
         gtk_widget_set_visible(peer.drawing, peer.portable_drawing);
         gtk_widget_set_visible(peer.box, !peer.portable_drawing);
+        synchronize_scrollbars(*this);
         if (peer.portable_drawing) {
             gtk_widget_queue_draw(peer.drawing);
             return;
@@ -365,12 +436,23 @@ namespace native
                 G_CALLBACK(
                     +[](GObject *column, GParamSpec *, gpointer data) {
                         auto &owner = *static_cast<table_view *>(data);
-                        if (!state(owner).updating)
-                            owner.on_native_column_resize(
-                                GPOINTER_TO_UINT(g_object_get_data(
-                                    column, "native-id")),
+                        if (state(owner).updating) return;
+                        const auto id = GPOINTER_TO_UINT(
+                            g_object_get_data(column, "native-id"));
+                        for (const auto &value : owner.get_columns()) {
+                            if (value.id != id) continue;
+                            const int width = std::clamp(
                                 gtk_column_view_column_get_fixed_width(
-                                    GTK_COLUMN_VIEW_COLUMN(column)));
+                                    GTK_COLUMN_VIEW_COLUMN(column)),
+                                static_cast<int>(value.min_width),
+                                static_cast<int>(value.max_width));
+                            state(owner).updating = true;
+                            gtk_column_view_column_set_fixed_width(
+                                GTK_COLUMN_VIEW_COLUMN(column), width);
+                            state(owner).updating = false;
+                            owner.on_native_column_resize(id, width);
+                            return;
+                        }
                     }),
                 this);
             gtk_column_view_append_column(view(*this), native_column);
@@ -411,6 +493,7 @@ namespace native
         peer.updating = false;
     }
     void table_view::apply_scroll() {
+        synchronize_scrollbars(*this);
         if (state(*this).portable_drawing) {
             invalidate();
             return;

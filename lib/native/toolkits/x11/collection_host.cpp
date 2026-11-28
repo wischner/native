@@ -24,6 +24,7 @@
 #include "scale.h"
 #include "scrollbars.h"
 #include "../../table_render.h"
+#include "../../table_input.h"
 
 namespace
 {
@@ -391,10 +392,8 @@ namespace
             break;
         }
         case FocusIn:
-            owner->on_native_focus(true);
-            break;
         case FocusOut:
-            owner->on_native_focus(false);
+            native::detail::dispatch_x_keyboard(*owner, *event);
             break;
         case KeyPress:
             key(*owner, event->xkey);
@@ -425,6 +424,14 @@ namespace
             }
             if (auto *table =
                     dynamic_cast<native::table_view *>(owner)) {
+                const auto position = linux::x11::pointer_to_logical(
+                    event->xbutton.x, event->xbutton.y);
+                if (event->type == ButtonPress &&
+                    native::detail::begin_table_column_drag(*table, position))
+                    return;
+                if (event->type == ButtonRelease &&
+                    native::detail::end_table_column_drag(*table, position))
+                    return;
                 // Shared table clicks commit on release; preserve
                 // native modifiers instead of dispatching an unmodified
                 // click.

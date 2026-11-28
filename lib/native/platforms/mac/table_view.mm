@@ -70,10 +70,37 @@ namespace
 @interface native_table_widget : NSTableView {
 @public
     void *_owner;
+    NSTrackingArea *_body_tracking;
 }
 @end
 
 @implementation native_table_widget
+// AppKit's header cursor rectangles do not cover the document's cell views.
+// Explicitly restore the body cursor when crossing into any of those views.
+- (void)updateTrackingAreas {
+    if (_body_tracking) {
+        [self removeTrackingArea:_body_tracking];
+        [_body_tracking release];
+    }
+    _body_tracking = [[NSTrackingArea alloc] initWithRect:NSZeroRect
+        options:NSTrackingCursorUpdate | NSTrackingMouseEnteredAndExited |
+            NSTrackingActiveInKeyWindow | NSTrackingInVisibleRect
+        owner:self userInfo:nil];
+    [self addTrackingArea:_body_tracking];
+    [super updateTrackingAreas];
+}
+- (void)dealloc {
+    [_body_tracking release];
+    [super dealloc];
+}
+- (void)cursorUpdate:(NSEvent *)event {
+    (void)event;
+    [[NSCursor arrowCursor] set];
+}
+- (void)mouseEntered:(NSEvent *)event { [self cursorUpdate:event]; }
+- (void)resetCursorRects {
+    [self addCursorRect:[self visibleRect] cursor:[NSCursor arrowCursor]];
+}
 - (void)keyDown:(NSEvent *)event {
     auto *owner = static_cast<native::table_view *>(_owner);
     if (owner && ([event keyCode] == 36 || [event keyCode] == 76)) {
@@ -83,6 +110,104 @@ namespace
         return;
     }
     [super keyDown:event];
+}
+@end
+
+// Resolve divider gestures before AppKit considers a column reorder. Native
+// cells still paint the headers and AppKit handles ordinary header clicks.
+@interface native_table_header_view : NSTableHeaderView {
+@public
+    native::table_view *_owner;
+}
+@end
+
+@implementation native_table_header_view
+// Use the same eight-point divider zone for hover feedback and tracking.
+- (void)resetCursorRects {
+    [self addCursorRect:[self visibleRect] cursor:[NSCursor arrowCursor]];
+    if (!_owner || !_owner->get_columns_resizable()) return;
+    NSTableView *table = [self tableView];
+    for (NSUInteger index = 0; index < [[table tableColumns] count]; ++index) {
+        const auto id = column_id([[table tableColumns] objectAtIndex:index]);
+        for (const auto &column : _owner->get_columns()) {
+            if (column.id != id || !column.resizable) continue;
+            NSRect bounds = [self headerRectOfColumn:index];
+            bounds.origin.x = NSMaxX(bounds) - 8;
+            bounds.size.width = 16;
+            [self addCursorRect:NSIntersectionRect(bounds, [self visibleRect])
+                cursor:[NSCursor resizeLeftRightCursor]];
+        }
+    }
+}
+- (void)mouseDown:(NSEvent *)event {
+    auto *owner = _owner;
+    if (!owner) { [super mouseDown:event]; return; }
+    const native::detail::window_guard guard(*owner);
+    NSTableView *table = [self tableView];
+    const NSPoint start = [self convertPoint:[event locationInWindow] fromView:nil];
+    NSTableColumn *resizing = nil;
+    if (owner->get_columns_resizable()) {
+        for (NSUInteger index = 0; index < [[table tableColumns] count]; ++index) {
+            NSTableColumn *column = [[table tableColumns] objectAtIndex:index];
+            const auto id = column_id(column);
+            const auto &columns = owner->get_columns();
+            const auto found = std::find_if(columns.begin(), columns.end(),
+                [id](const native::table_column &value) { return value.id == id; });
+            const auto bounds = [self headerRectOfColumn:index];
+            if (found != columns.end() && found->resizable &&
+                std::abs(start.x - NSMaxX(bounds)) <= 8) {
+                resizing = column;
+                break;
+            }
+        }
+    }
+    const BOOL allows_reorder = [table allowsColumnReordering];
+    const BOOL allows_resize = [table allowsColumnResizing];
+    const NSInteger clicked = [self columnAtPoint:start];
+    if (!resizing && clicked >= 0) {
+        const NSRect bounds = [self headerRectOfColumn:clicked];
+        // Keep a quiet margin between the divider hit zone and reorder area.
+        [table setAllowsColumnReordering:allows_reorder &&
+            start.x > NSMinX(bounds) + 12 && start.x < NSMaxX(bounds) - 12];
+    }
+    [table setAllowsColumnResizing:NO];
+    [table retain];
+    [self retain];
+    NSWindow *window = [[self window] retain];
+    [resizing retain];
+    const auto id = resizing ? column_id(resizing) : 0;
+    const CGFloat initial = [resizing width];
+    @try {
+        if (!resizing) {
+            [super mouseDown:event];
+        } else {
+            [[NSCursor resizeLeftRightCursor] set];
+            for (;;) {
+                NSEvent *next = [window nextEventMatchingMask:
+                    NSEventMaskLeftMouseDragged | NSEventMaskLeftMouseUp];
+                if (!next || !guard.alive()) break;
+                const CGFloat delta = [next locationInWindow].x - [event locationInWindow].x;
+                auto &binding = binding_for(*owner);
+                const bool suppress = binding.suppress;
+                binding.suppress = true;
+                [resizing setWidth:std::clamp(initial + delta,
+                    [resizing minWidth], [resizing maxWidth])];
+                binding.suppress = suppress;
+                if ([next type] == NSEventTypeLeftMouseUp) break;
+            }
+        }
+    } @finally {
+        [table setAllowsColumnReordering:allows_reorder];
+        [table setAllowsColumnResizing:allows_resize];
+        [window resetCursorRects];
+        [[NSCursor arrowCursor] set];
+        [window release];
+        [table release];
+        [self release];
+    }
+    const auto width = static_cast<native::dim>(std::clamp<CGFloat>([resizing width], 0, 65535));
+    [resizing release];
+    if (id && guard.alive()) owner->on_native_column_resize(id, width);
 }
 @end
 
@@ -279,6 +404,12 @@ namespace
         : 0;
 }
 
+- (CGFloat)tableView:(NSTableView *)table heightOfRow:(NSInteger)row {
+    (void)row;
+    // Use one explicit height for both group bands, including collapsed rows.
+    return [table rowHeight];
+}
+
 - (BOOL)tableView:(NSTableView *)table isGroupRow:(NSInteger)row {
     (void)table;
     auto *owner = static_cast<native::table_view *>(_owner);
@@ -426,17 +557,23 @@ namespace
     if (!binding || binding->suppress)
         return;
     NSSortDescriptor *sort = [[table sortDescriptors] firstObject];
-    if (owner && sort)
-        owner->on_native_sort_request(
-            static_cast<native::table_column_id>(
-                [[sort key] integerValue]));
+    if (owner && sort) {
+        const auto id = static_cast<native::table_column_id>([[sort key] integerValue]);
+        const native::detail::window_guard guard(*owner);
+        // AppKit must finish header tracking before columns are rebuilt.
+        native::app::post([owner, guard, id] {
+            if (guard.alive()) owner->on_native_sort_request(id);
+        });
+    }
 }
 
 - (void)tableViewColumnDidResize:(NSNotification *)note {
     auto *owner = static_cast<native::table_view *>(_owner);
     NSTableColumn *column = [[note userInfo]
         objectForKey:@"NSTableColumn"];
-    if (owner && column)
+    auto *binding = owner
+        ? mac::table_view_bindings.object_from_handle(owner) : nullptr;
+    if (binding && !binding->suppress && column)
         owner->on_native_column_resize(
             column_id(column),
             static_cast<native::dim>(std::clamp<CGFloat>(
@@ -650,8 +787,15 @@ namespace native
         native_table_widget *table = [[native_table_widget alloc]
             initWithFrame:NSMakeRect(0, 0, _bounds.d.w, _bounds.d.h)];
         table->_owner = self;
+        auto *header = [[native_table_header_view alloc]
+            initWithFrame:[[table headerView] frame]];
+        header->_owner = self;
+        [table setHeaderView:header];
+        [header release];
+        [table setRowSizeStyle:NSTableViewRowSizeStyleCustom];
+        [table setUsesAutomaticRowHeights:NO];
         if (@available(macOS 11.0, *))
-            [table setStyle:NSTableViewStyleFullWidth];
+            [table setStyle:NSTableViewStylePlain];
         [table setIntercellSpacing:NSMakeSize(1, 0)];
         [table setColumnAutoresizingStyle:
             NSTableViewNoColumnAutoresizing];

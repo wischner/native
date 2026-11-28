@@ -237,6 +237,18 @@ namespace linux::wayland
             if (!gtk_widget_compute_bounds(
                     target, gtk_widget_get_parent(target), &bounds))
                 bounds = graphene_rect_t{};
+            if (target_css && std::string(target_css) == "sort-indicator" &&
+                bounds.size.width > 0 && bounds.size.height > 0) {
+                // A header can allocate more height than the small glyph box.
+                // Fit the complete native part rather than clipping its center.
+                const float scale = std::min(float(w) / bounds.size.width,
+                                             float(h) / bounds.size.height);
+                const graphene_point_t center{
+                    (w - bounds.size.width * scale) / 2,
+                    (h - bounds.size.height * scale) / 2};
+                gtk_snapshot_translate(snapshot, &center);
+                gtk_snapshot_scale(snapshot, scale, scale);
+            }
             GtkBorder margin{};
             G_GNUC_BEGIN_IGNORE_DEPRECATIONS
             gtk_style_context_get_margin(

@@ -27,6 +27,8 @@ namespace linux::wayland
         GtkWidget *menu = nullptr;
         GSimpleActionGroup *menu_actions = nullptr;
         GtkWidget *editor = nullptr;
+        GtkWidget *table_vertical = nullptr;
+        GtkWidget *table_horizontal = nullptr;
         GtkEventController *shortcuts = nullptr;
         cairo_t *context = nullptr;
         std::shared_ptr<theme_snapshot> theme_cache;

@@ -15,6 +15,7 @@
 #include "../../collection_render.h"
 #include "../../code_render.h"
 #include "../../table_render.h"
+#include "../../table_input.h"
 #include "globals.h"
 #include "key_codes.h"
 #include "../../control_render_access.h"
@@ -490,6 +491,16 @@ namespace linux::gemix
 
     bool update_collection_pointer(native::app_wnd *parent,
                                    native::point point) {
+        for (auto *table : table_views) {
+            if (!table || !table->get_created() || root_of(table) != parent)
+                continue;
+            if (native::detail::table_column_dragging(*table)) continue;
+            if (visible_in_tree(*table) && hit(*table, point))
+                native::detail::move_table_column_drag(
+                    *table, local_point(*table, point));
+            else
+                native::detail::leave_table_header(*table);
+        }
         for (auto iterator = code_edits.rbegin();
              iterator != code_edits.rend(); ++iterator) {
             native::code_edit *control = *iterator;

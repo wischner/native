@@ -86,13 +86,13 @@ namespace
         void pointer(Widget bar,
                      int y,
                      int press,
-                     unsigned native_button = Button2) {
+                     unsigned native_button = Button2, int x = 6) {
             using button_proc = int (*)(Display *, unsigned int, Bool, unsigned long);
             if (!input_library) input_library = dlopen("libXtst.so.6", RTLD_NOW);
             expect(input_library, "XTest runtime");
             auto button = reinterpret_cast<button_proc>(dlsym(input_library, "XTestFakeButtonEvent"));
             expect(button, "XTest button entry point");
-            XWarpPointer(cached_display, None, XtWindow(bar), 0, 0, 0, 0, 6, y);
+            XWarpPointer(cached_display, None, XtWindow(bar), 0, 0, 0, 0, x, y);
             if (press >= 0)
                 button(cached_display, native_button, press, 0);
             XFlush(cached_display);
@@ -151,6 +151,20 @@ namespace
                         .set_horizontal_scrollbar_policy(scrollbar_policy::never);
                     icons.set_items({}); tree.clear_items();
                     surface.set_content_bounds({0, 0, 1, 1});
+                } else if (phase == 7) {
+                    table.set_columns({table_column{1, "First", 100},
+                                       table_column{2, "Last", 100}});
+                    table.on_native_scroll(0, 0);
+                    Widget host = table_view_bindings.object_from_handle(&table)->widget;
+                    pointer(host, 5, 1, Button1, 100);
+                } else if (phase == 8) {
+                    Widget host = table_view_bindings.object_from_handle(&table)->widget;
+                    pointer(host, 260, -1, Button1, 180);
+                } else if (phase == 9) {
+                    expect(table.get_columns()[0].width == 180,
+                           "real header drag resizes outside the Athena table");
+                    Widget host = table_view_bindings.object_from_handle(&table)->widget;
+                    pointer(host, 260, 0, Button1, 180);
                 } else {
                     for (wnd *owner : std::initializer_list<wnd *>{&table, &icons, &tree, &surface})
                         expect(!XtIsManaged(bars(*owner).vertical.widget),

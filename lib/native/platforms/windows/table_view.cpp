@@ -238,14 +238,20 @@ namespace
                                        native::table_alignment::center
                                    ? LVCFMT_CENTER
                                    : LVCFMT_LEFT);
-            if (table.get_sort() &&
-                table.get_sort()->column == column.id) {
-                value.fmt |= table.get_sort()->direction ==
-                                     native::sort_direction::ascending
-                                 ? HDF_SORTUP
-                                 : HDF_SORTDOWN;
-            }
             ListView_InsertColumn(binding.hwnd, native_index, &value);
+            if (header) {
+                HDITEMW item{};
+                item.mask = HDI_FORMAT;
+                Header_GetItem(header, native_index, &item);
+                item.fmt &= ~(HDF_SORTUP | HDF_SORTDOWN | HDF_FIXEDWIDTH);
+                if (!table.get_columns_resizable() || !column.resizable)
+                    item.fmt |= HDF_FIXEDWIDTH;
+                if (const auto sort = table.get_sort();
+                    sort && sort->column == column.id)
+                    item.fmt |= sort->direction == native::sort_direction::ascending
+                        ? HDF_SORTUP : HDF_SORTDOWN;
+                Header_SetItem(header, native_index, &item);
+            }
             binding.native_columns.push_back(column.id);
             ++native_index;
         }
@@ -762,6 +768,22 @@ namespace windows
                 return CDRF_DODEFAULT;
             }
         }
+        if (notification->code == HDN_BEGINTRACKW ||
+            notification->code == HDN_BEGINTRACKA ||
+            notification->code == HDN_TRACKW ||
+            notification->code == HDN_TRACKA) {
+            auto *header = reinterpret_cast<NMHEADER *>(notification);
+            const auto *column = table_column_for_native(
+                *table, binding, header->iItem);
+            if (!column || !table->get_columns_resizable() ||
+                !column->resizable)
+                return TRUE;
+            if (header->pitem && (header->pitem->mask & HDI_WIDTH))
+                header->pitem->cxy = std::clamp(header->pitem->cxy,
+                    static_cast<int>(column->min_width),
+                    static_cast<int>(column->max_width));
+            return FALSE;
+        }
         if (notification->code == HDN_ENDTRACKW ||
             notification->code == HDN_ENDTRACKA) {
             auto *header = reinterpret_cast<NMHEADER *>(notification);
@@ -769,6 +791,14 @@ namespace windows
                 column_for_native(binding, header->iItem);
             if (column && header->pitem &&
                 (header->pitem->mask & HDI_WIDTH)) {
+                const auto *definition = table_column_for_native(
+                    *table, binding, header->iItem);
+                if (!definition || !table->get_columns_resizable() ||
+                    !definition->resizable)
+                    return TRUE;
+                header->pitem->cxy = std::clamp(header->pitem->cxy,
+                    static_cast<int>(definition->min_width),
+                    static_cast<int>(definition->max_width));
                 table->on_native_column_resize(
                     column,
                     static_cast<native::dim>(std::clamp(

@@ -8,6 +8,7 @@
 #include "../../collection_render.h"
 #include "../../input_state.h"
 #include "../../table_render.h"
+#include "../../table_input.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -59,6 +60,7 @@ namespace
         const bool primary = native_button == 0 || native_button == GDK_BUTTON_PRIMARY;
         if (!press && primary)
             if (auto *table = dynamic_cast<table_view *>(&owner)) {
+                if (detail::end_table_column_drag(*table, p)) return;
                 auto &peer = linux::wayland::state(owner);
                 if (peer.dragging_scrollbar) {
                     detail::drag_table_scrollbar(
@@ -79,6 +81,11 @@ namespace
             }
             if (auto *table = dynamic_cast<table_view *>(&owner); table && primary) {
                 auto &peer = linux::wayland::state(owner);
+                if (detail::begin_table_column_drag(*table, p)) {
+                    gtk_gesture_set_state(GTK_GESTURE(gesture),
+                                          GTK_EVENT_SEQUENCE_CLAIMED);
+                    return;
+                }
                 peer.dragging_scrollbar =
                     detail::begin_table_scrollbar_drag(
                         *table,
@@ -341,6 +348,12 @@ namespace linux::wayland
                              click(g, n, x, y, d, false);
                          }),
                          &owner);
+        g_signal_connect(gesture, "cancel",
+            G_CALLBACK(+[](GtkGesture *, GdkEventSequence *, gpointer data) {
+                if (auto *table = dynamic_cast<native::table_view *>(
+                        static_cast<native::wnd *>(data)))
+                    native::detail::cancel_table_column_drag(*table);
+            }), &owner);
         gtk_widget_add_controller(widget,
                                   GTK_EVENT_CONTROLLER(gesture));
         auto *scroll = gtk_event_controller_scroll_new(

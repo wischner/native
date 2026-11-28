@@ -19,6 +19,7 @@
 #include "../../gpx_wnd.h"
 #include "globals.h"
 #include "../../table_render.h"
+#include "../../table_input.h"
 #include "../../collection_render.h"
 
 namespace
@@ -132,6 +133,14 @@ namespace linux::gemix
         if (!state) return false;
         if (!pressed && state->capture) {
             auto *control = state->capture;
+            if (auto *table = dynamic_cast<native::table_view *>(control);
+                table && native::detail::table_column_dragging(*table)) {
+                state->capture = nullptr;
+                state->grab_offset = -1;
+                native::detail::end_table_column_drag(
+                    *table, local_point(*table, point));
+                return true;
+            }
             if (dynamic_cast<native::collection_view *>(control))
                 dispatch_drag_move(owner, point);
             state->capture = nullptr;
@@ -163,6 +172,14 @@ namespace linux::gemix
             return true;
         }
         if (auto *table = dynamic_cast<native::table_view *>(control)) {
+            const native::detail::window_guard guard(*table);
+            if (native::detail::begin_table_column_drag(
+                    *table, local_point(*table, point))) {
+                if (!guard.alive()) return true;
+                state->capture = table;
+                state->grab_offset = -1;
+                return true;
+            }
             if (native::detail::begin_table_scrollbar_drag(*table,
                 local_point(*table, point), state->horizontal, state->grab_offset)) {
                 state->capture = table;
@@ -179,9 +196,15 @@ namespace linux::gemix
         auto *state = window_states.object_from_handle(owner);
         if (!state || !state->capture) return false;
         auto *control = state->capture;
-        if (auto *table = dynamic_cast<native::table_view *>(control))
-            native::detail::drag_table_scrollbar(*table, local_point(*table, point),
-                state->horizontal, state->grab_offset);
+        if (auto *table = dynamic_cast<native::table_view *>(control)) {
+            if (native::detail::table_column_dragging(*table))
+                native::detail::move_table_column_drag(
+                    *table, local_point(*table, point));
+            else if (state->grab_offset >= 0)
+                native::detail::drag_table_scrollbar(*table,
+                    local_point(*table, point), state->horizontal,
+                    state->grab_offset);
+        }
         else if (auto *collection = dynamic_cast<native::collection_view *>(control))
             drag_collection_scroll(*collection, *owner, state->grab_offset,
                                    local_point(*collection, point));

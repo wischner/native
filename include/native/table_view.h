@@ -28,6 +28,9 @@ namespace native
     {
         class control_render_access;
         class table_visible_rows;
+        table_column_id table_header_column_at(const table_view &control, point position);
+        table_column_id table_resize_column_at(const table_view &control,
+                                               point position, int &width);
         void draw_table_view(table_view &control, gpx &graphics);
         bool begin_table_scrollbar_drag(table_view &control,
                                         point position,
@@ -489,6 +492,9 @@ namespace native
 
     private:
         friend class detail::control_render_access;
+        friend table_column_id detail::table_header_column_at(const table_view &, point);
+        friend table_column_id detail::table_resize_column_at(
+            const table_view &control, point position, int &width);
         friend void detail::draw_table_view(
             table_view &control, gpx &graphics);
         friend bool detail::begin_table_scrollbar_drag(
