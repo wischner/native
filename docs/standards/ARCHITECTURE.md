@@ -2360,3 +2360,14 @@ an enabled item before emitting `on_activate`; double-clicking a selection-only
 tab can invoke a consumer action such as renaming a sheet. Ordinary tab behavior
 is unchanged. Keep the legacy `tab_strip` API for compatibility; new selectors
 should use this mode instead of duplicating its tab painter.
+
+### Configuration shared with non-UI consumers
+
+`configuration_options` MAY specify an explicit application identity and user,
+system, or read-only defaults scope. System scope MUST NOT consult per-user
+stores or user-selected XDG paths. OS adapters own the machine location and
+format; the optional shipped text defaults layer is parsed by the common core.
+A missing key may fall back; malformed data and storage failures MUST propagate.
+The standalone `native_configuration` component MUST use these same sources
+without linking a window toolkit. Full Native retains the existing implicit
+`app::get_name()` user-preference constructor.

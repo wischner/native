@@ -473,7 +473,10 @@ namespace native
         for (std::size_t index = get_first_visible_row(); index < _rows.size(); ++index) {
             const auto y = std::int64_t(index) * _resolved_height -
                            _viewport->get_scroll_position().y;
-            if (y >= client.h()) break;
+            // Native editors are realized only for complete rows. Keep the
+            // prompt on exactly the same boundary, including pixel scrolling.
+            if (y < 0) continue;
+            if (y + _resolved_height > client.h()) break;
             draw_row(event.g, *appearance, rect(0, static_cast<coord>(y),
                      client.w(), _resolved_height), _rows[index]->item);
         }

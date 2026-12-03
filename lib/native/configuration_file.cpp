@@ -97,8 +97,8 @@ namespace
 namespace native::detail
 {
     configuration_file_backend::configuration_file_backend(
-        std::filesystem::path path, std::vector<std::filesystem::path> defaults)
-        : _path(std::move(path)), _defaults(std::move(defaults)) {}
+        std::filesystem::path path, std::vector<std::filesystem::path> defaults, bool system)
+        : _system(system), _path(std::move(path)), _defaults(std::move(defaults)) {}
 
     configuration_entries configuration_file_backend::load(
         const std::filesystem::path &path) {
@@ -149,7 +149,7 @@ namespace native::detail
         if (!value && !fs::exists(_path))
             return;
         if (fs::create_directories(parent))
-            fs::permissions(parent, fs::perms::owner_all);
+            fs::permissions(parent, _system ? fs::perms(0755) : fs::perms::owner_all);
         writer_lock lock(parent / "settings.lock");
         auto entries = load(_path);
         if (value)
@@ -167,7 +167,8 @@ namespace native::detail
         output.close();
         if (!output)
             throw std::runtime_error("Cannot write configuration: " + _path.string());
-        fs::permissions(stage.path(), fs::perms::owner_read | fs::perms::owner_write);
+        fs::permissions(stage.path(), _system ? fs::perms(0644)
+            : fs::perms::owner_read | fs::perms::owner_write);
         fs::rename(stage.path(), _path);
     }
 }

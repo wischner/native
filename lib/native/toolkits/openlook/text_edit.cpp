@@ -488,7 +488,9 @@ namespace native
             }
             linux::openlook::wnd_bindings.unregister_by_handle(
                 binding->item);
-            xv_set(binding->item, PANEL_CLIENT_DATA, nullptr, nullptr);
+            // Retire pixels now, before a replacement editor is created.
+            // Destroying a still-visible XView item later clears the new value.
+            xv_set(binding->item, XV_SHOW, FALSE, PANEL_CLIENT_DATA, nullptr, nullptr);
             // Native notifier-safe work is unordered against the frame's
             // posted destruction. Queue this child on the same ordered path.
             const auto item = binding->item;

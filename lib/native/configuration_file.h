@@ -20,14 +20,14 @@ namespace native::detail
     class configuration_file_backend : public configuration_backend
     {
     public:
-        // Capture the user file and optional ordered system-default files.
+        // Capture the file and ordered defaults; system writes publish 0644.
         explicit configuration_file_backend(std::filesystem::path path,
-            std::vector<std::filesystem::path> defaults = {});
+            std::vector<std::filesystem::path> defaults = {}, bool system = false);
 
-        // Read the first matching user/system value without creating files.
+        // Read the first matching file/default value without creating files.
         std::optional<configuration_value> read(const std::string &key) override;
 
-        // Lock, reload, merge and atomically replace the user file.
+        // Lock, reload, merge and atomically replace the selected file.
         void write(const std::string &key,
             const std::optional<configuration_value> &value) override;
 
@@ -39,6 +39,7 @@ namespace native::detail
 
     private:
         configuration_entries load(const std::filesystem::path &path);
+        bool _system;
         std::filesystem::path _path;
         std::vector<std::filesystem::path> _defaults;
     };

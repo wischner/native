@@ -20,6 +20,7 @@
 namespace
 {
     using namespace native::detail;
+    using native::configuration_scope;
 
     void check(LSTATUS status) {
         if (status != ERROR_SUCCESS)
@@ -60,13 +61,14 @@ namespace
     class windows_configuration final : public configuration_backend
     {
     public:
-        explicit windows_configuration(const std::string &application)
-            : _root(L"Software\\" + wide(application)) {}
+        explicit windows_configuration(const std::string &application, configuration_scope scope)
+            : _root(L"Software\\" + wide(application)),
+              _hive(scope == configuration_scope::system ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER) {}
 
         std::optional<configuration_value> read(const std::string &key) override {
             const auto [path, name] = address(key);
             registry_key opened;
-            const auto status = RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(),
+            const auto status = RegOpenKeyExW(_hive, path.c_str(),
                 0, KEY_QUERY_VALUE, &opened.value);
             if (status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND) return std::nullopt;
             check(status);
@@ -109,7 +111,7 @@ namespace
             const auto [path, name] = address(key);
             registry_key opened;
             if (!value) {
-                const auto status = RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(),
+                const auto status = RegOpenKeyExW(_hive, path.c_str(),
                     0, KEY_SET_VALUE, &opened.value);
                 if (status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND) return;
                 check(status);
@@ -117,7 +119,7 @@ namespace
                 if (result != ERROR_FILE_NOT_FOUND) check(result);
                 return;
             }
-            check(RegCreateKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, nullptr,
+            check(RegCreateKeyExW(_hive, path.c_str(), 0, nullptr,
                 REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, nullptr, &opened.value, nullptr));
             const auto set = [&](DWORD type, const void *data, DWORD size) {
                 check(RegSetValueExW(opened.value, name.c_str(), 0, type,
@@ -146,13 +148,14 @@ namespace
             return {_root + L"\\" + prefix, wide(key.substr(split + 1))};
         }
         std::wstring _root;
+        HKEY _hive;
     };
 }
 
 namespace native::detail
 {
     std::shared_ptr<configuration_backend> make_configuration_backend(
-        const std::string &application) {
-        return std::make_shared<windows_configuration>(application);
+        const std::string &application, configuration_scope scope) {
+        return std::make_shared<windows_configuration>(application, scope);
     }
 }

@@ -23,6 +23,7 @@ namespace
 {
     namespace fs = std::filesystem;
     using namespace native::detail;
+    using native::configuration_scope;
 
     std::string environment(const char *name) {
         const char *value = std::getenv(name);
@@ -54,67 +55,6 @@ namespace
         return result;
     }
 
-    std::string_view trim(std::string_view text) {
-        const auto first = text.find_first_not_of(" \t\r");
-        if (first == std::string_view::npos) return {};
-        const auto last = text.find_last_not_of(" \t\r");
-        return text.substr(first, last - first + 1);
-    }
-
-    [[noreturn]] void malformed() {
-        throw std::runtime_error("Malformed configuration settings.ini.");
-    }
-
-    std::string unquote(std::string_view text) {
-        if (text.size() < 2 || text.back() != '"') malformed();
-        std::string result;
-        for (std::size_t i = 1; i + 1 < text.size(); ++i) {
-            char c = text[i];
-            if (c == '"' || static_cast<unsigned char>(c) < 32) malformed();
-            if (c == '\\') {
-                if (++i + 1 >= text.size()) malformed();
-                switch (text[i]) {
-                case '\\': c = '\\'; break;
-                case '"': c = '"'; break;
-                case 'n': c = '\n'; break;
-                case 'r': c = '\r'; break;
-                case 't': c = '\t'; break;
-                case 'x': {
-                    if (i + 3 >= text.size()) malformed();
-                    unsigned byte = 0;
-                    const char *begin = text.data() + i + 1;
-                    const auto parsed = std::from_chars(begin, begin + 2, byte, 16);
-                    if (parsed.ec != std::errc{} || parsed.ptr != begin + 2) malformed();
-                    c = static_cast<char>(byte);
-                    i += 2;
-                    break;
-                }
-                default: malformed();
-                }
-            }
-            result.push_back(c);
-        }
-        return result;
-    }
-
-    configuration_value parse_value(std::string_view text) {
-        if (text.empty()) malformed();
-        if (text.front() == '"') return unquote(text);
-        if (text == "true") return true;
-        if (text == "false") return false;
-        if (text.find_first_of(".eE") != std::string_view::npos) {
-            double result = 0;
-            const auto parsed = std::from_chars(text.data(), text.data() + text.size(),
-                result, std::chars_format::general);
-            if (parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size()) malformed();
-            return result;
-        }
-        std::int64_t result = 0;
-        const auto parsed = std::from_chars(text.data(), text.data() + text.size(), result);
-        if (parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size()) malformed();
-        return result;
-    }
-
     void quote(std::ostream &output, const std::string &text) {
         output << '"';
         for (const char c : text) {
@@ -138,30 +78,23 @@ namespace
     class xdg_configuration final : public configuration_file_backend
     {
     public:
-        explicit xdg_configuration(const std::string &application)
-            : configuration_file_backend(user_path(application), system_paths(application)) {}
+        explicit xdg_configuration(const std::string &application, configuration_scope scope)
+            : configuration_file_backend(
+                scope == configuration_scope::system
+                    ? fs::path("/etc/xdg") / application / "settings.ini" : user_path(application),
+                scope == configuration_scope::system
+                    ? std::vector<fs::path>{} : system_paths(application),
+                scope == configuration_scope::system) {}
 
     private:
         configuration_entries decode(std::span<const char> bytes) override {
-            std::istringstream input{std::string(bytes.begin(), bytes.end())};
-            configuration_entries result;
-            std::string line;
-            while (std::getline(input, line)) {
-                auto text = trim(line);
-                if (text.empty() || text.front() == '#' || text.front() == ';') continue;
-                const auto equals = text.find('=');
-                if (equals == std::string_view::npos) malformed();
-                const std::string key(trim(text.substr(0, equals)));
-                auto value = parse_value(trim(text.substr(equals + 1)));
-                if (!result.emplace(key, std::move(value)).second) malformed();
-            }
-            return result;
+            return parse_configuration_text(std::string_view(bytes.data(), bytes.size()));
         }
 
         std::vector<char> encode(const configuration_entries &entries) override {
             std::ostringstream output;
             output.imbue(std::locale::classic());
-            output << "# Native per-user settings\n";
+            output << "# Native settings\n";
             for (const auto &[key, value] : entries) {
                 output << key << " = ";
                 if (const auto *text = std::get_if<std::string>(&value)) quote(output, *text);
@@ -180,7 +113,7 @@ namespace
 namespace native::detail
 {
     std::shared_ptr<configuration_backend> make_configuration_backend(
-        const std::string &application) {
-        return std::make_shared<xdg_configuration>(application);
+        const std::string &application, configuration_scope scope) {
+        return std::make_shared<xdg_configuration>(application, scope);
     }
 }

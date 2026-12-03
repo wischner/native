@@ -110,7 +110,9 @@ namespace native
         Panel_item item = item_for(self);
         if (item) {
             linux::openlook::wnd_bindings.unregister_by_handle(item);
-            xv_set(item, PANEL_CLIENT_DATA, nullptr, nullptr);
+            // Retire pixels now, before a replacement editor is created.
+            // Destroying a still-visible XView item later clears the new value.
+            xv_set(item, XV_SHOW, FALSE, PANEL_CLIENT_DATA, nullptr, nullptr);
             // Share the frame's posted queue so child cleanup precedes it.
             app::post([item] { xv_destroy(item); });
         }

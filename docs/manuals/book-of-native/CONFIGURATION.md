@@ -16,8 +16,8 @@ example, `/opt/bin/mail` uses `mail`, and `C:\Tools\Mail.exe` on Windows uses
 The platform launcher supplies arguments before entering `program()`. Construct
 settings there or in objects created there, rather than in global initializers.
 If neither an explicit name nor startup arguments are available, `get_name()`
-throws `std::logic_error`. Applications defining their own entry point must
-populate `app::argc`/`app::argv` or explicitly set the name. Name access is
+throws `std::logic_error`. Applications defining their own entry point can pass `configuration_options`
+with an explicit application identity, or populate `app::argc`/`app::argv`. Name access is
 thread-safe once startup arguments have been initialized.
 
 An explicit name is a nonempty UTF-8 filename component, at most 255 bytes,
@@ -34,8 +34,8 @@ when the default is a string literal. Omitting the default selects an empty
 string. `configuration<int> port("db.port", 5432)` binds an integer. Reading
 implicitly as `T`, calling `get_value()`, or streaming the binding reads a
 value by copy. Assignment and `set_value()` persist immediately. Construction
-and destruction do not read or write settings; a missing key returns the
-constructor's default without writing it.
+and destruction do not read or write settings; a missing key consults the optional shipped defaults file, then returns the
+constructor's fallback without writing it.
 
 Supported types are `std::string`, `bool`, `short`, `int`, `long`, `long long`,
 their unsigned counterparts, `float`, and `double`. Integer storage is signed
@@ -160,3 +160,36 @@ lost. Linux/Haiku also test corrupt-file preservation; Linux tests failed
 publication, XDG precedence and relative-path rejection. Both tests run without
 a desktop or window. Actual target results are recorded in the
 [feature matrix](FEATURE-MATRIX.md).
+
+## Shared CLI/GUI settings and distribution defaults
+
+`configuration_options` selects an application identity independently of
+`app::get_name()`, a scope, and an optional `defaults_file`. The overload
+`configuration<T>(options, key, fallback, timeout)` retains the same typed
+value and cache contract. A CLI needs no window toolkit or application startup.
+
+| Scope | Linux | Windows | macOS | Haiku |
+| --- | --- | --- | --- | --- |
+| `user` (default) | XDG user file and ordered XDG defaults | HKCU | Current-user preferences | User settings BMessage |
+| `system` | `/etc/xdg/<application>/settings.ini` | `HKLM\Software\<application>` | Any-user, any-host preference domain | `B_SYSTEM_SETTINGS_DIRECTORY/<application>/settings` |
+
+System scope ignores user stores and user-controlled XDG environment variables.
+Writes require the platform's normal administrator permissions. File adapters
+publish machine settings with mode 0644 and create application directories
+with mode 0755, so a nonprivileged GUI can read the same values as its helper.
+User files retain mode 0600 and private directories.
+
+The optional shipped defaults file uses Native's text format on every platform;
+it is a deployment asset, not a replacement for registry, CFPreferences or
+BMessage storage. Native consults it only when the selected platform store has
+no value, and writes/reset affect only the platform store. An empty path omits
+this layer. A specified but missing/unreadable/malformed file throws; platform
+errors never fall back. Strings and files retain the 64 KiB/1 MiB bounds.
+`configuration_scope::defaults` reads only this file and rejects writes and
+reset; this supports isolated roots and read-only distribution data.
+
+`native_configuration` can be built independently using the CMake project in
+`scripts/cmake/configuration/` inside the platform SDK. It compiles the same
+Native implementation, exports the public include directory, and links only
+OS configuration services and threads. A full `native` build already includes
+these symbols; GUI consumers do not need to link both libraries.

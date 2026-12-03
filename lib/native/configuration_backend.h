@@ -7,8 +7,11 @@
 //
 #pragma once
 
+#include <native/configuration.h>
 #include <cstdint>
 #include <memory>
+#include <map>
+#include <string_view>
 #include <optional>
 #include <string>
 #include <variant>
@@ -28,14 +31,21 @@ namespace native::detail
         // Read a native value. Only a missing key returns nullopt.
         virtual std::optional<configuration_value> read(
             const std::string &key) = 0;
-        // Merge one key, or delete its user override when value is absent.
+        // Merge one key, or delete its selected-store override when value is absent.
         virtual void write(const std::string &key,
             const std::optional<configuration_value> &value) = 0;
     };
 
     // Resolve the application namespace without creating persistent state.
     std::shared_ptr<configuration_backend> make_configuration_backend(
-        const std::string &application);
+        const std::string &application, configuration_scope scope);
+
+    // The common bounded text codec used by Linux and shipped defaults.
+    std::map<std::string, configuration_value> parse_configuration_text(std::string_view text);
+
+    // Read the portable distribution-defaults layer; never writes OS settings.
+    std::optional<configuration_value> read_configuration_defaults(
+        const std::filesystem::path &path, const std::string &key);
 
     // Enforce portable, case-stable dotted identifiers and scalar limits.
     void validate_configuration_name(const std::string &name);

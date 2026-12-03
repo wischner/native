@@ -47,6 +47,12 @@ if(APPLE)
 endif()
 
 if(UNIX AND TOOLKIT STREQUAL "OPENLOOK")
+    add_executable(native_openlook_property_tests native_openlook_property_tests.cpp)
+    target_include_directories(native_openlook_property_tests PRIVATE
+        $<TARGET_PROPERTY:native,INCLUDE_DIRECTORIES>)
+    target_link_libraries(native_openlook_property_tests PRIVATE native native_developer_options)
+    add_test(NAME native_openlook_property_tests COMMAND native_openlook_property_tests)
+    set_tests_properties(native_openlook_property_tests PROPERTIES TIMEOUT 20)
     add_executable(native_openlook_table_lifecycle_tests native_openlook_table_lifecycle_tests.cpp)
     target_include_directories(native_openlook_table_lifecycle_tests PRIVATE
         $<TARGET_PROPERTY:native,INCLUDE_DIRECTORIES>)
@@ -737,6 +743,7 @@ add_executable(native_configuration_tests
     native_configuration_tests.cpp
     ${PROJECT_SOURCE_DIR}/lib/native/app_identity.cpp
     ${PROJECT_SOURCE_DIR}/lib/native/configuration.cpp
+    ${PROJECT_SOURCE_DIR}/lib/native/configuration_defaults.cpp
     ${PROJECT_SOURCE_DIR}/lib/native/text_util.cpp)
 target_include_directories(native_configuration_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(native_configuration_tests PRIVATE native_developer_options Threads::Threads)

@@ -25,6 +25,7 @@ namespace native::detail
     {
         std::shared_ptr<configuration_backend> backend;
         std::string key;
+        std::filesystem::path defaults_file;
         configuration_value fallback;
         std::chrono::milliseconds timeout;
         mutable std::mutex mutex;
@@ -33,8 +34,9 @@ namespace native::detail
 
         configuration_binding(std::shared_ptr<configuration_backend> backend,
             std::string key, configuration_value fallback,
-            std::chrono::milliseconds timeout)
-            : backend(std::move(backend)), key(std::move(key)), fallback(std::move(fallback)),
+            std::chrono::milliseconds timeout, std::filesystem::path defaults_file)
+            : backend(std::move(backend)), key(std::move(key)),
+              defaults_file(std::move(defaults_file)), fallback(std::move(fallback)),
               timeout(timeout) {}
     };
 
@@ -133,13 +135,34 @@ namespace native
 {
     template<typename T>
     configuration<T>::configuration(std::string key, T fallback,
+                                    std::chrono::milliseconds timeout)
+        : configuration(configuration_options{app::get_name(), configuration_scope::user, {}},
+                        std::move(key), std::move(fallback), timeout) {}
+
+    template<typename T>
+    configuration<T>::configuration(configuration_options options,
+                                    std::string key, T fallback,
                                     std::chrono::milliseconds timeout) {
+        // Match app identity's safe filename/registry component contract.
+        const auto &name = options.application;
+        if (name.empty() || name.size() > 255 || name == "." || name == ".." ||
+            name.find_first_of("/\\") != std::string::npos || !detail::valid_utf8(name))
+            throw std::invalid_argument("Invalid configuration application name.");
+        for (const unsigned char c : name)
+            if (c < 32 || c == 127)
+                throw std::invalid_argument("Invalid configuration application name.");
+        if (options.scope != configuration_scope::user &&
+            options.scope != configuration_scope::system &&
+            options.scope != configuration_scope::defaults)
+            throw std::invalid_argument("Invalid configuration scope.");
         detail::validate_configuration_name(key);
         validate_timeout(timeout);
         auto encoded = encode(std::move(fallback));
-        auto backend = detail::make_configuration_backend(app::get_name());
+        auto backend = options.scope == configuration_scope::defaults
+            ? nullptr : detail::make_configuration_backend(name, options.scope);
         _binding = std::make_shared<detail::configuration_binding>(
-            std::move(backend), std::move(key), std::move(encoded), timeout);
+            std::move(backend), std::move(key), std::move(encoded), timeout,
+            std::move(options.defaults_file));
     }
 
     template<typename T>
@@ -167,7 +190,9 @@ namespace native
             return decode<T>(*binding.cached);
         binding.cached.reset();
         std::lock_guard storage_lock(storage_mutex());
-        auto value = binding.backend->read(binding.key);
+        auto value = binding.backend ? binding.backend->read(binding.key) : std::nullopt;
+        if (!value)
+            value = detail::read_configuration_defaults(binding.defaults_file, binding.key);
         configuration_value result = value ? std::move(*value) : binding.fallback;
         T decoded = decode<T>(result);
         binding.cached = std::move(result);
@@ -190,6 +215,7 @@ namespace native
         auto &binding = *_binding;
         std::lock_guard lock(binding.mutex);
         std::lock_guard storage_lock(storage_mutex());
+        if (!binding.backend) throw std::logic_error("Configuration defaults are read-only.");
         binding.backend->write(binding.key, encoded);
         binding.cached = std::move(encoded);
         binding.loaded = std::chrono::steady_clock::now();
@@ -201,6 +227,7 @@ namespace native
         auto &binding = *_binding;
         std::lock_guard lock(binding.mutex);
         std::lock_guard storage_lock(storage_mutex());
+        if (!binding.backend) throw std::logic_error("Configuration defaults are read-only.");
         binding.backend->write(binding.key, std::nullopt);
         binding.cached.reset();
         return *this;

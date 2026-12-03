@@ -415,9 +415,9 @@ namespace native
         linux::openlook::wnd_bindings.unregister_by_object(self);
         if (binding) {
             if (binding->choice)
-                xv_set(binding->choice, PANEL_CLIENT_DATA, nullptr, nullptr);
+                xv_set(binding->choice, XV_SHOW, FALSE, PANEL_CLIENT_DATA, nullptr, nullptr);
             if (binding->text)
-                xv_set(binding->text, PANEL_CLIENT_DATA, nullptr, nullptr);
+                xv_set(binding->text, XV_SHOW, FALSE, PANEL_CLIENT_DATA, nullptr, nullptr);
             if (binding->menu) {
                 const int count = xv_get(binding->menu, MENU_NITEMS);
                 for (int index = 1; index <= count; ++index) {
@@ -425,9 +425,17 @@ namespace native
                     xv_set(item, MENU_CLIENT_DATA, nullptr, nullptr);
                 }
             }
-            if (binding->choice) xv_destroy_safe(binding->choice);
-            if (binding->text) xv_destroy_safe(binding->text);
-            if (binding->menu) xv_destroy_safe(binding->menu);
+            // Keep item/menu teardown on the same ordered queue as its
+            // panel and frame. XView's safe-destroy queue can otherwise run
+            // after replacement controls are painted or the panel is gone.
+            const auto choice = binding->choice;
+            const auto text = binding->text;
+            const auto menu = binding->menu;
+            app::post([choice, text, menu] {
+                if (choice) xv_destroy(choice);
+                if (text) xv_destroy(text);
+                if (menu) xv_destroy(menu);
+            });
             delete binding;
         }
     }

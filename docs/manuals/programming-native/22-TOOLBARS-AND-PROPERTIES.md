@@ -345,3 +345,8 @@ width, `wnd::set_border_sides` selects a field's visible borders, and separator
 `length` controls group spacing. Other hosted fields retain their insets,
 vertical sizing and centering. Zero/default separator lengths follow the
 theme metric above. Selection, popup and command routing are unaffected.
+
+Property labels and editors appear only when their complete row fits inside the
+viewport. This rule applies at both edges during pixel scrolling; the prompt
+never appears by itself while its value is clipped out. Allow a small margin
+above the total row height when sizing a dialog to show all properties.

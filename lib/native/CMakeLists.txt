@@ -60,6 +60,7 @@ target_sources(native PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/wnd_focus.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/app_identity.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/configuration.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/configuration_defaults.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/resources.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/resources_io.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/resources_manifest.cpp

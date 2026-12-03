@@ -14,6 +14,8 @@
 #include <atomic>
 #include <cmath>
 #include <iostream>
+#include <fstream>
+#include <filesystem>
 #include <limits>
 #include <map>
 #include <sstream>
@@ -65,6 +67,46 @@ namespace
 
     void checks() {
         rejects<std::logic_error>([] { configuration name("db.name"); });
+        // Explicit application identity works before GUI startup.
+        configuration_options system_options{"org.native.shared", configuration_scope::system, {}};
+        configuration<int> machine(system_options, "sources.count", 0);
+        machine = 8;
+        configuration<int> shared(system_options, "sources.count", 0);
+        expect(shared.get_value() == 8, "explicit system identity is shared");
+        configuration<int> personal(
+            configuration_options{"org.native.shared", configuration_scope::user, {}},
+            "sources.count", 3);
+        expect(personal.get_value() == 3, "machine settings do not read user state");
+        rejects<std::invalid_argument>([] {
+            configuration<int> invalid(configuration_options{"../escape", configuration_scope::system, {}}, "x");
+        });
+        const auto defaults = std::filesystem::temp_directory_path() /
+            ("native-defaults-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".ini");
+        struct cleanup {
+            std::filesystem::path path;
+            ~cleanup() { std::error_code ec; std::filesystem::remove(path, ec); }
+        } remove_defaults{defaults};
+        { std::ofstream out(defaults); out << "sources.count = 21\ntext = \"hello\\nworld\"\n"; }
+        system_options.defaults_file = defaults;
+        configuration<int> layered(system_options, "sources.count", 1);
+        expect(layered.get_value() == 8, "platform settings precede shipped defaults");
+        layered.reset();
+        expect(layered.get_value() == 21, "reset exposes shipped defaults");
+        configuration default_text(system_options, "text");
+        expect(default_text.get_value() == "hello\nworld", "defaults preserve escaped strings");
+        system_options.scope = configuration_scope::defaults;
+        configuration<int> readonly(system_options, "sources.count", 1);
+        expect(readonly.get_value() == 21, "defaults-only scope skips OS storage");
+        rejects<std::logic_error>([&] { readonly = 2; });
+        rejects<std::logic_error>([&] { readonly.reset(); });
+        { std::ofstream out(defaults); out << "sources.count = 22\n"; }
+        expect(readonly.reload() == 22, "file changes are visible without recompilation");
+        { std::ofstream out(defaults); out << "sources.count = 1\nsources.count = 2\n"; }
+        rejects([&] { (void)readonly.reload(); });
+        { std::ofstream out(defaults); out << "sources.count = \"wrong type\"\n"; }
+        rejects([&] { (void)readonly.reload(); });
+        std::filesystem::remove(defaults);
+        rejects([&] { (void)readonly.reload(); });
         char executable[] = "/opt/bin/Mail App.exe";
         char *arguments[] = {executable, nullptr};
         app::argc = 1;
@@ -195,8 +237,8 @@ namespace
 
 namespace native::detail
 {
-    std::shared_ptr<configuration_backend> make_configuration_backend(const std::string &application) {
-        auto &store = stores[application];
+    std::shared_ptr<configuration_backend> make_configuration_backend(const std::string &application, configuration_scope scope) {
+        auto &store = stores[(scope == configuration_scope::system ? "system:" : "") + application];
         if (!store) store = std::make_shared<memory_backend>();
         return store;
     }

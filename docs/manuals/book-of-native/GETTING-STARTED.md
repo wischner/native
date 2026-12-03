@@ -429,3 +429,17 @@ matching desktop. Run `vision --uat-tables` for table/header scenarios and
 Prepare a revision-stamped checklist with
 `python3 scripts/uat/run.py --backend <backend>`. A passing build or automated
 fixture does not mark these manual scenarios passed.
+
+### Configuration without a window toolkit
+
+The standalone CMake project `scripts/cmake/configuration/` builds
+`native_configuration` from the same typed settings and OS adapter sources as
+Native. Configure it inside the selected Docker SDK (or the documented remote
+Apple toolchain) with its normal toolchain flags and a root `build/` output
+folder. Link `native_configuration` and include `<native/configuration.h>`.
+Full GUI consumers continue to link `native`.
+
+Ship any `configuration_options::defaults_file` beside the program and resolve
+its installed path at runtime. It uses Native text settings on every target;
+user and machine overrides still use the platform's native format and location.
+See [configuration](CONFIGURATION.md) for scopes and precedence.

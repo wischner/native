@@ -18,10 +18,12 @@
 namespace
 {
     using namespace native::detail;
+    using native::configuration_scope;
 
-    std::filesystem::path settings_path(const std::string &application) {
+    std::filesystem::path settings_path(const std::string &application, configuration_scope scope) {
         BPath root;
-        if (find_directory(B_USER_SETTINGS_DIRECTORY, &root, false) != B_OK)
+        if (find_directory(scope == configuration_scope::system
+                ? B_SYSTEM_SETTINGS_DIRECTORY : B_USER_SETTINGS_DIRECTORY, &root, false) != B_OK)
             throw std::runtime_error("Haiku settings directory is unavailable.");
         return std::filesystem::path(root.Path()) / application / "settings";
     }
@@ -34,8 +36,9 @@ namespace
     class haiku_configuration final : public configuration_file_backend
     {
     public:
-        explicit haiku_configuration(const std::string &application)
-            : configuration_file_backend(settings_path(application)) {}
+        explicit haiku_configuration(const std::string &application, configuration_scope scope)
+            : configuration_file_backend(settings_path(application, scope), {},
+                scope == configuration_scope::system) {}
 
     private:
         configuration_entries decode(std::span<const char> bytes) override {
@@ -116,7 +119,7 @@ namespace
 namespace native::detail
 {
     std::shared_ptr<configuration_backend> make_configuration_backend(
-        const std::string &application) {
-        return std::make_shared<haiku_configuration>(application);
+        const std::string &application, configuration_scope scope) {
+        return std::make_shared<haiku_configuration>(application, scope);
     }
 }

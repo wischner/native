@@ -2275,3 +2275,22 @@ OPEN LOOK single-line text fields (2026-11-24) center their intrinsic XView
 item height within the portable allocation on creation, movement and resizing,
 so form and toolbar captions share the text baseline. Multiline fields retain
 their existing placement. The controls remain native XView items (N).
+
+## Shared configuration scopes (2026-11-29)
+
+Explicit application identity, machine scope, and portable shipped defaults are
+implemented in the shared configuration API. GCC/Docker sanitizer value tests
+cover scope isolation, precedence, reset, file edits, malformed and missing
+defaults. The standalone component compiles with warnings as errors for Linux,
+Windows and Haiku; the Open Look consumer GUI builds with the same API. These
+checks do not establish Windows/Haiku runtime or macOS scope behavior.
+
+## OPEN LOOK property-grid replacement (2026-11-29)
+
+Native hides retired text, choice and checkbox items before replacing their
+rows and orders combo teardown with panel cleanup. Labels use the same full-row
+visibility rule as editors. `native_openlook_property_tests` passes under Xvfb
+with repeated mixed-control replacement, actual X exposure, pixel comparisons,
+scrolling to a one-pixel remainder, exact-fit rows and teardown. The any consumer
+was also checked under Xvfb/olwm: Package Sources remains populated after source
+changes and its taller dialog displays Description without scrolling.

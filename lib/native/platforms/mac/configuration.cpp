@@ -16,6 +16,7 @@
 namespace
 {
     using namespace native::detail;
+    using native::configuration_scope;
 
     struct cf_release
     {
@@ -75,14 +76,16 @@ namespace
     class mac_configuration final : public configuration_backend
     {
     public:
-        explicit mac_configuration(const std::string &application)
-            : _application(string(application)) {}
+        explicit mac_configuration(const std::string &application, configuration_scope scope)
+            : _application(string(application)),
+              _user(scope == configuration_scope::system
+                  ? kCFPreferencesAnyUser : kCFPreferencesCurrentUser) {}
 
         std::optional<configuration_value> read(const std::string &key) override {
             synchronize();
             const auto name = string(key);
             cf_value value(CFPreferencesCopyValue(static_cast<CFStringRef>(name.get()),
-                domain(), kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
+                domain(), _user, kCFPreferencesAnyHost));
             if (!value) return std::nullopt;
             return decode(value.get());
         }
@@ -93,17 +96,17 @@ namespace
             const auto name = string(key);
             const auto property = static_cast<CFStringRef>(name.get());
             cf_value previous(CFPreferencesCopyValue(property, domain(),
-                kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
+                _user, kCFPreferencesAnyHost));
             cf_value encoded = value ? encode(*value) : cf_value{};
             if (value && !encoded) throw std::bad_alloc();
             CFPreferencesSetValue(property, encoded.get(), domain(),
-                kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+                _user, kCFPreferencesAnyHost);
             try {
                 synchronize();
             } catch (...) {
                 // Do not leave the failed candidate in CF's process cache.
                 CFPreferencesSetValue(property, previous.get(), domain(),
-                    kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+                    _user, kCFPreferencesAnyHost);
                 throw;
             }
         }
@@ -111,18 +114,19 @@ namespace
     private:
         CFStringRef domain() const { return static_cast<CFStringRef>(_application.get()); }
         void synchronize() const {
-            if (!CFPreferencesSynchronize(domain(), kCFPreferencesCurrentUser,
+            if (!CFPreferencesSynchronize(domain(), _user,
                                          kCFPreferencesAnyHost))
                 throw std::runtime_error("Cannot synchronize application preferences.");
         }
         cf_value _application;
+        CFStringRef _user;
     };
 }
 
 namespace native::detail
 {
     std::shared_ptr<configuration_backend> make_configuration_backend(
-        const std::string &application) {
-        return std::make_shared<mac_configuration>(application);
+        const std::string &application, configuration_scope scope) {
+        return std::make_shared<mac_configuration>(application, scope);
     }
 }

@@ -701,6 +701,11 @@ retired native list pages hide before their deferred destruction.
 | `ruler`, `status_bar` | **C** | Shared library-painted non-client strips using the OPEN LOOK theme. |
 | File open/save/directory | **N/H** | XView `FILE_CHOOSER`, adapted for directory-only and save behavior. |
 | `message_box` | **N** | XView `NOTICE` with one to three buttons. |
+The 2026-11-29 property-grid repair keeps **H**: values remain native Panel
+items. Retiring text/check/combo items hides them before deferred destruction;
+combo cleanup uses the same ordered queue as its owning panel. Prompts and
+values both require a complete row, including one-pixel end-of-scroll cases.
+
 ## Linux Window Maker/WINGs
 
 | Public control | Kind | Current implementation |

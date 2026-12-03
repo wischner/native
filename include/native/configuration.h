@@ -11,6 +11,7 @@
 #pragma once
 
 #include <chrono>
+#include <filesystem>
 #include <memory>
 #include <ostream>
 #include <string>
@@ -18,6 +19,19 @@
 
 namespace native
 {
+    // User preferences, machine settings, or read-only shipped defaults.
+    enum class configuration_scope { user, system, defaults };
+
+    struct configuration_options
+    {
+        // Explicit identity lets a CLI and GUI share a store without app setup.
+        std::string application;
+        configuration_scope scope = configuration_scope::user;
+        // Optional read-only Native text settings, consulted after OS storage.
+        // An absent file is an error; an empty path disables this layer.
+        std::filesystem::path defaults_file;
+    };
+
     namespace detail
     {
         struct configuration_binding;
@@ -47,6 +61,13 @@ namespace native
         explicit configuration(std::string key, T fallback = T{},
             std::chrono::milliseconds timeout = std::chrono::milliseconds{0});
 
+        // Bind an explicit application and scope, without requiring app::run.
+        // System scope never reads user settings or user-controlled XDG paths.
+        // Defaults scope reads only defaults_file and rejects writes/reset.
+        explicit configuration(configuration_options options, std::string key,
+            T fallback = T{},
+            std::chrono::milliseconds timeout = std::chrono::milliseconds{0});
+
         // Copy a handle to the same binding, including its shared read cache.
         configuration(const configuration &source);
 
@@ -72,8 +93,8 @@ namespace native
         // is never substituted with a stale cached value.
         T reload() const;
 
-        // Remove this user's stored value and invalidate this binding's cache.
-        // The next read uses platform defaults or the constructor fallback.
+        // Remove the selected store's value and invalidate this binding's cache.
+        // The next read uses platform/shipped defaults or the constructor fallback.
         configuration &reset();
 
         // Change cache duration and invalidate the cache; negative values throw.
@@ -101,4 +122,7 @@ namespace native
     configuration(std::string, const char *, std::chrono::milliseconds = {})
         -> configuration<std::string>;
     configuration(std::string) -> configuration<std::string>;
+    configuration(configuration_options, std::string, const char *,
+        std::chrono::milliseconds = {}) -> configuration<std::string>;
+    configuration(configuration_options, std::string) -> configuration<std::string>;
 }

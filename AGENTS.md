@@ -653,3 +653,11 @@ requests.
 
 - "Implement the feature inside the correct layer: core logic in `lib/native/`, OS integration in `lib/native/platforms/`, toolkit behavior in `lib/native/toolkits/`, and keep the public headers in `include/` pure C++."
 - "When changing build or backend behavior, update the code, docs, and VS Code launch/build integration together."
+
+### Standalone configuration component
+
+`scripts/cmake/configuration/` builds `native_configuration` for non-UI
+consumers from the shared Native sources. Build it in the platform SDK (remote
+Apple toolchain on macOS), with outputs below root `build/`. Changes to shared
+configuration must preserve both this component and the full `native` library.
+System scope excludes user preferences; portable shipped defaults are read-only.

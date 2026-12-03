@@ -164,3 +164,24 @@ Each setting uses the OS adapter regardless of which UI toolkit is selected.
 For arbitrary application-owned files, continue to use `special_directory`
 and standard C++ streams. The implementation and persistence limits are in
 [Persistent configuration](../book-of-native/CONFIGURATION.md).
+
+## Sharing machine settings with a command-line helper
+
+Pass an explicit identity and scope when both programs must use the same store:
+
+```cpp
+native::configuration_options settings;
+settings.application = "org.example.package-manager";
+settings.scope = native::configuration_scope::system;
+settings.defaults_file = "/opt/example/defaults.ini";
+native::configuration repositories(settings, "sources.defaults");
+std::string source_definitions = repositories.get_value();
+```
+
+Ship `defaults.ini` with the application and resolve its path from the installed
+application location. This read-only text file supplies missing keys; native
+machine settings take precedence. Personal preferences cannot alter a system
+binding. `reset()` removes a machine override and reveals the shipped default.
+A CLI can use the `native_configuration` component without a GUI toolkit.
+Use scope `defaults` to read only the file for an isolated installation root.
+See [storage formats and locations](../book-of-native/CONFIGURATION.md).

@@ -194,3 +194,17 @@ also documents GCC syntax checks of complete tutorial programs.
 [license.url]: LICENSE
 [license.badge]: https://img.shields.io/badge/license-MIT-blue.svg
 [status.badge]: https://img.shields.io/badge/status-unstable-red.svg
+
+### Configuration without a window toolkit
+
+The standalone CMake project `scripts/cmake/configuration/` builds
+`native_configuration` from the same typed settings and OS adapter sources as
+Native. Configure it inside the selected Docker SDK (or the documented remote
+Apple toolchain) with its normal toolchain flags and a root `build/` output
+folder. Link `native_configuration` and include `<native/configuration.h>`.
+Full GUI consumers continue to link `native`.
+
+Ship any `configuration_options::defaults_file` beside the program and resolve
+its installed path at runtime. It uses Native text settings on every target;
+user and machine overrides still use the platform's native format and location.
+See [configuration](docs/manuals/book-of-native/CONFIGURATION.md) for scopes and precedence.

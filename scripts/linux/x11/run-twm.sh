@@ -85,9 +85,16 @@ scaled() {
         'BEGIN { printf "%d", int(value * scale + 0.5) }'
 }
 
+# NATIVE_X11_SCREEN=WIDTHxHEIGHT sets the desktop size (default 1280x900,
+# before scaling).
+screen=${NATIVE_X11_SCREEN:-1280x900}
+if [[ ! ${screen} =~ ^([1-9][0-9]{2,4})x([1-9][0-9]{2,4})$ ]]; then
+    echo 'NATIVE_X11_SCREEN must be WIDTHxHEIGHT, such as 1920x1080' >&2
+    exit 2
+fi
+width=${BASH_REMATCH[1]}
+height=${BASH_REMATCH[2]}
 session_dir=$(mktemp -d)
-width=1280
-height=900
 server=Xephyr
 # Rootful window geometry needs Xwayland 23.1 or later.
 if [[ ${scale} != 1 && -n ${WAYLAND_DISPLAY:-} &&

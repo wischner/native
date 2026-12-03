@@ -209,6 +209,7 @@ executables:
 | `native_core_tests` | Color, geometry, and signal behavior; no display access | Every hosted build |
 | `native_mac_runtime_tests` | Stock AppKit painting, all 16 native button bezel masks and borderless corner removal, 16–48 px toolbar highlight bounds on both axes, selected Vision navigation icon contrast, retained-view shutdown guards, text/split hover cursors, ruler motion, composed property-dialog toolbars, native button/check/radio/toolbar theme parity in light/dark and disabled states, derived button hook, native cells and image pixels, upright alpha-blended image text, group disclosure, icon selection, accordion scrollbar ownership, split pane geometry and minimums, all tab placements/resizing, million-row native grids, viewport state and light/dark row contrast | macOS login session on remote `mike` |
 | `native_motif_runtime_tests` | Pre-show graphics, editor focus/input isolation, native list metrics, accordion scrollbar containment, tree alignment, both table modes and native scrollbar dragging, grid pixels and continuous multi-selection, property foregrounds and native/custom combo and checkbox-indicator pixel parity, checkbox label alignment, settings margins/indentation, bounded repainting, code contrast, sash and divider dragging | Motif display; Docker Xvfb and the CDE Xephyr session |
+| `native_openlook_property_tests` | Repeated text/choice/check replacement, native editor pixels after deferred cleanup and exposure, one-pixel row clipping and exact-fit last rows | OPEN LOOK display; Docker Xvfb/olwm or Xephyr/olwm |
 | `native_openlook_runtime_tests` | Selection-only tab creation, selection, resizing, repopulation and recreation (also isolated as `native_openlook_selection_tests`); real XTest table modifiers and code-editor arrows/Tab/Escape, combo choice-menu synchronization, dot dates/colon times, native picker popup lifecycle, labeled search, nested page coordinates and preserved native editor pixels during background damage; radio exclusion, intrinsic button height, identical partial-expose pixels, keyboard focus/text/completion, pre-show chrome construction, pane/list resizing and repeated modal/modeless teardown | OPEN LOOK display with XTest; Docker Xvfb/olwm or Xephyr/olwm |
 | `native_windows_runtime_tests` | Real Win32 styles and custom-draw defaults, keyboard/clipboard, splitter dragging, paint clipping/resource lifetime, independent modeless stacking and modal exclusion, grouped/virtual grid pixels and scrolling, four-edge tabs and short vertical label sizing, status-strip resize clipping and hit-testing | Windows VM |
 | `native_motif_split_tests` | Nested collection panes, collection-owned scrollbars, native sash position and resolved geometry through resizing, orientation, ratios and minimum-size clamping; reuses the Motif runtime executable | Motif display; Docker CDE Xephyr |
@@ -274,7 +275,8 @@ image. The script starts a nested server on the first free display from
 the repository's TWM configuration (`twmrc-bw`: black/white `Color` block,
 `fixed` fonts, two-pixel borders). Then it runs Docker-built Vision.
 `NATIVE_X11_DISPLAY=:11` selects another free display; an explicitly
-requested occupied display is refused. No host X resources or personal TWM
+requested occupied display is refused. `NATIVE_X11_SCREEN=1920x1080` sets
+the desktop size (default 1280x900, before scaling). No host X resources or personal TWM
 files are changed. TWM uses automatic placement over a 50% stippled root.
 The desktop is strictly black and white, but the server keeps the host's
 color depth: Xephyr supports only depths 8, 16 and 24, so a 1-bit screen is
@@ -1034,3 +1036,17 @@ runtime/debugger path is the native VM workflow; Wine is used only by the SDK
 metadata generator, not by a separate application debugger launcher. X11 and
 SDL2 file choosers use their own in-process browsers and compile no external
 Zenity/KDialog chooser adapter.
+
+### Configuration without a window toolkit
+
+The standalone CMake project `scripts/cmake/configuration/` builds
+`native_configuration` from the same typed settings and OS adapter sources as
+Native. Configure it inside the selected Docker SDK (or the documented remote
+Apple toolchain) with its normal toolchain flags and a root `build/` output
+folder. Link `native_configuration` and include `<native/configuration.h>`.
+Full GUI consumers continue to link `native`.
+
+Ship any `configuration_options::defaults_file` beside the program and resolve
+its installed path at runtime. It uses Native text settings on every target;
+user and machine overrides still use the platform's native format and location.
+See [configuration](CONFIGURATION.md) for scopes and precedence.
