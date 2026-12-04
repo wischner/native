@@ -187,6 +187,37 @@ Package against the oldest distribution ABI you intend to support. Exact
 SONAME versions, especially libjpeg and the C++ runtime, follow the build
 image and target distribution.
 
+### Static and shared parts of the link
+
+Only Native and two small SDK archives are linked statically. Toolkit, GEM
+and image libraries remain shared libraries that the application loads at
+run time:
+
+| Backend | Shared libraries the application loads | Static archives linked into the application |
+| --- | --- | --- |
+| GEM through gemd | `libgem.so` | `libnative.a`, `libgemctl.a` (GEM SDK controls, shipped only as an archive) |
+| GEM direct | `libaes.so`, `libvdi.so`, `librasta.so` | `libnative.a`, `libgemctl.a` |
+| X11/Athena | `libXaw`, `libXt`, `libX11`, `libXext`, `libXrandr`, `libSM`/`libICE`, `libpixman` | `libnative.a` |
+| SDL2 | `libSDL2`, `libSDL2_ttf`, `libfontconfig`, X11 libraries | `libnative.a` |
+| Motif/CDE | `libXm`, `libXt`, `libX11`, `libXext` | `libnative.a` |
+| OPEN LOOK | `libxview`, `libolgx`, `libtirpc`, X11 libraries | `libnative.a` |
+| Window Maker | `libWINGs`, `libwraster`, `libWUtil`, Pango/Xft, Fontconfig/Freetype, GLib | `libnative.a` |
+| GTK Wayland, elementary | `libgtk-4`, `libgtksourceview-5`, Pango/Cairo, GLib/GIO; elementary adds `libgranite-7` and `libgee` | `libnative.a` |
+| Windows | Win32, Common Controls, GDI+, OLE, OpenGL and WinRT system DLLs, plus `libstdc++-6.dll`, `libgcc_s_seh-1.dll` and `libwinpthread-1.dll` | `libnative.a` |
+| Haiku | `libbe`, `libtracker`, `libtranslation`, `libmedia`, `libroot` | `libnative.a`, `libcolumnlistview.a`, `libshared.a` (Haiku SDK archives) |
+| macOS | AppKit, QuartzCore, Foundation, CoreFoundation, CoreGraphics, ImageIO, UniformTypeIdentifiers and OpenGL frameworks | `libnative.a` |
+
+Every Linux backend also loads `libpng16`, `libjpeg` and `libz`. Windows
+decodes images with GDI+, Haiku with the Translation Kit, and macOS with
+ImageIO. The MinGW runtime DLLs and the Windows App SDK bootstrap DLL ship
+beside the executable. On Haiku, Mesa OSMesa is optional and is loaded only
+when a GLSL program runs.
+
+A Release `libnative.a` is about 6 MB on every backend. Most of that is
+symbol and relocation data, which the linker needs but which never reaches a
+stripped executable. It holds about 2 MB of code and data, and an application
+links only the parts it references.
+
 ## Linux dependencies shared by all toolkits
 
 The six original Linux selections require:
