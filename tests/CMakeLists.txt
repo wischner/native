@@ -80,6 +80,34 @@ if(UNIX AND TOOLKIT STREQUAL "OPENLOOK")
         native_openlook_desktop_tests native_openlook_selection_tests
         native_openlook_canvas_scrollbar_tests
         PROPERTIES TIMEOUT 30)
+    # UAT-COL-005 in the real olwm/Xephyr session: Vision's collection window
+    # is used, then closed with olwm's window-menu Quit. The XTest runtime
+    # ships without headers, so the driver declares the two calls it uses.
+    find_library(NATIVE_XTST_LIBRARY NAMES Xtst libXtst.so.6)
+    find_program(NATIVE_XVFB_RUN xvfb-run)
+    find_program(NATIVE_OPENLOOK_SESSION openlook-xephyr PATHS /usr/openwin/bin)
+    find_program(NATIVE_PYTHON python3)
+    if(NATIVE_XTST_LIBRARY AND NATIVE_XVFB_RUN AND NATIVE_OPENLOOK_SESSION AND NATIVE_PYTHON)
+        add_executable(native_x_input_driver native_x_input_driver.cpp)
+        target_link_libraries(native_x_input_driver PRIVATE X11 ${NATIVE_XTST_LIBRARY})
+        add_test(NAME native_openlook_session_tests
+            COMMAND ${NATIVE_XVFB_RUN} -a -s "-screen 0 1100x820x24" ${NATIVE_PYTHON}
+                ${CMAKE_CURRENT_SOURCE_DIR}/native_openlook_session_tests.py
+                $<TARGET_FILE:native_x_input_driver> $<TARGET_FILE:vision>
+                ${CMAKE_CURRENT_BINARY_DIR}/openlook-session)
+        set_tests_properties(native_openlook_session_tests PROPERTIES TIMEOUT 120)
+        # COL-001 is open and deliberately unfixed: after a click in the
+        # settings navigator list and then the page, olwm Quit leaves the
+        # empty frame on screen. The test reproduces it, so it is expected to
+        # fail; when it starts passing, remove WILL_FAIL and close COL-001.
+        add_test(NAME native_openlook_settings_quit_tests
+            COMMAND ${NATIVE_XVFB_RUN} -a -s "-screen 0 1100x820x24" ${NATIVE_PYTHON}
+                ${CMAKE_CURRENT_SOURCE_DIR}/native_openlook_session_tests.py
+                $<TARGET_FILE:native_x_input_driver> $<TARGET_FILE:vision>
+                ${CMAKE_CURRENT_BINARY_DIR}/openlook-settings-session settings)
+        set_tests_properties(native_openlook_settings_quit_tests PROPERTIES
+            TIMEOUT 120 WILL_FAIL TRUE)
+    endif()
 endif()
 
 if(UNIX AND TOOLKIT STREQUAL "MOTIF")
@@ -600,9 +628,14 @@ endif()
 target_link_libraries(native_close_runtime_tests PRIVATE native native_developer_options)
 add_test(NAME native_close_runtime_tests
     COMMAND ${gemd_runner} $<TARGET_FILE:native_close_runtime_tests>)
-set_tests_properties(native_close_runtime_tests PROPERTIES TIMEOUT 20)
+# UAT-COL-005: a used collection window closed by the window manager must
+# disappear as a whole native window and leave its owner running.
+add_test(NAME native_owned_close_runtime_tests
+    COMMAND ${gemd_runner} $<TARGET_FILE:native_close_runtime_tests> --owned-collections)
+set_tests_properties(native_close_runtime_tests native_owned_close_runtime_tests
+    PROPERTIES TIMEOUT 20)
 if(TOOLKIT STREQUAL "SDL2")
-    set_tests_properties(native_close_runtime_tests PROPERTIES
+    set_tests_properties(native_close_runtime_tests native_owned_close_runtime_tests PROPERTIES
         ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_RENDER_DRIVER=software;LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan-suppressions.txt")
 endif()
 
@@ -664,11 +697,13 @@ if(HAIKU)
 endif()
 
 if(TOOLKIT STREQUAL "WMAKER")
-    set_tests_properties(native_close_runtime_tests native_wmaker_allocation_tests PROPERTIES
+    set_tests_properties(native_close_runtime_tests native_owned_close_runtime_tests
+        native_wmaker_allocation_tests PROPERTIES
         ENVIRONMENT "ASAN_OPTIONS=fast_unwind_on_malloc=0;LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan-wmaker-suppressions.txt")
     # Precise allocation unwinding makes the leak-checked close run take
     # 14-20 seconds; keep a margin instead of the shared 20-second limit.
-    set_tests_properties(native_close_runtime_tests PROPERTIES TIMEOUT 60)
+    set_tests_properties(native_close_runtime_tests native_owned_close_runtime_tests
+        PROPERTIES TIMEOUT 60)
 endif()
 
 if(TOOLKIT STREQUAL "WAYLAND" OR TOOLKIT STREQUAL "ELEMENTARY")

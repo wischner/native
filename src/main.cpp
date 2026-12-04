@@ -58,6 +58,7 @@ int program(int argc, char **argv) {
     bool open_properties = false;
     bool open_settings = false;
     bool open_edit_form = false;
+    bool open_collections = false;
     for (int index = 1; index < argc; ++index) {
         if (std::string_view(argv[index]) == "--uat-tables")
             open_tables = true;
@@ -71,7 +72,9 @@ int program(int argc, char **argv) {
             open_edit_form = true;
         else if (std::string_view(argv[index]) == "--settings")
             open_settings = true;
+        else if (std::string_view(argv[index]) == "--collections")
+            open_collections = true;
     }
-    vision::vision_window window(open_splitter, open_input_chrome, open_properties, open_settings, open_edit_form, open_tables);
+    vision::vision_window window(open_splitter, open_input_chrome, open_properties, open_settings, open_edit_form, open_tables, open_collections);
     return native::app::run(window);
 }

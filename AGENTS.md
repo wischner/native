@@ -405,6 +405,7 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
   feature must stay reachable from a Vision entry point named by a UAT scenario.
 
 - `vision` is the UI application built by the repository.
+- `vision --collections` opens the collection window at startup (UAT-COL).
 - `vision --new-features` is the recent-feature acceptance window;
   `--features-smoke` runs its CTest checks and exits. Keep its existing
   `retro-terminal/` font payload beside the executable.
@@ -466,6 +467,7 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 | [UAT issues](docs/uat/ISSUES.md) | Original defects mapped to scenarios, implementation and acceptance status. |
 | [Implementation checks](docs/uat/runs/2026-11-28-implementation.md) | Build/runtime evidence, assisted OPEN LOOK observations and remaining manual UAT scope. |
 | [Initial report](docs/uat/runs/2026-11-28-reported.md) | Preserved user findings, including Elementary OS as the clarified AWESOME profile. |
+| [Collection close and message box report](docs/uat/runs/2026-12-04-reported.md) | User findings: OPEN LOOK collection Quit (open, guarded by session tests) and the macOS three-button freeze (fixed). Includes the reproduction record. |
 | [UAT runner](scripts/uat/run.py) | Registry validation and fresh NOT RUN checklists in `build/uat/`. |
 
 Refresh affected scenarios and issue entries with UI behavior changes. Add

@@ -343,7 +343,8 @@ namespace vision
                                bool open_properties_on_start = false,
                                bool open_settings_on_start = false,
                                bool open_edit_form_on_start = false,
-                               bool open_tables_on_start = false);
+                               bool open_tables_on_start = false,
+                               bool open_collections_on_start = false);
 
     private:
         native::button _action;
@@ -383,6 +384,7 @@ namespace vision
         bool _open_settings_on_start = false;
         bool _open_edit_form_on_start = false;
         bool _open_tables_on_start = false;
+        bool _open_collections_on_start = false;
 
         int _open_image_command = 0;
         int _copy_text_command = 0;

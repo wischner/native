@@ -707,7 +707,10 @@ entry beside a full dropdown. Matching typed text selects the native list item.
 
 Visible-owner macOS message boxes use native NSAlert sheets, preserving the
 synchronous result while AppKit attaches and positions the alert on its owner.
-A hidden owner uses AppKit application-modal presentation.
+While it waits, the call dequeues and dispatches AppKit events itself, as
+`-[NSApplication run]` does; running the run loop alone would only queue
+clicks and keys, so the sheet could never be answered. The sheet blocks only
+its owner. A hidden owner uses AppKit application-modal presentation.
 
 Vision supplies embedded Font Awesome Free navigation tiles on every backend.
 The AppKit sidebar allocates 24-pixel images in 32-pixel page rows. Native

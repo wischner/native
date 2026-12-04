@@ -9,6 +9,53 @@ A “PASS” in an earlier run is not a claim that every later revision is clean
 track outstanding diagnostics and manual acceptance. Superseded suite counts
 are retained only as evidence, not repeated in the front-door manuals.
 
+## Collection close and message box regressions (2026-12-04)
+
+Two user findings are recorded in the
+[2026-12-04 report](../../uat/runs/2026-12-04-reported.md) and the
+[issue register](../../uat/ISSUES.md).
+
+- **macOS three-button message (CHROME-001), fixed.** The synchronous NSAlert
+  sheet waited by running the run loop, which queued but never dispatched
+  AppKit events, so the alert ignored clicks and keys and the program froze.
+  It now dequeues and sends events while waiting.
+  `native_mac_runtime_tests` opens the alert from a native button action and
+  answers Yes, No and Cancel with real posted clicks. Before the fix the check
+  failed on `mike`; after it, the check passed 3/3.
+- **OPEN LOOK window Quit (COL-001), open, reproduced.** A sweep of all eleven
+  Window-menu windows in the olwm/Xephyr session, with and without GDB,
+  reproduced it only on Settings and Pickers. After a click in the navigator
+  list's empty area and then on the page, olwm Quit leaves the empty frame.
+  It is left unfixed by request. `native_openlook_settings_quit_tests`
+  reproduces it and is registered as an expected failure.
+  `native_openlook_session_tests` quits Vision's collection window through
+  olwm's menu. `native_owned_close_runtime_tests` closes an owned window
+  holding the same controls on every backend. Both fail with a clear
+  diagnosis when the library is mutated to remove a closed window's controls
+  while keeping its frame.
+- **UAT.** UAT-COL-005 adds window-manager close after use; UAT-CHROME-004 now
+  answers with each button by mouse and keyboard and checks responsiveness.
+  Vision gained `--collections`.
+
+| Target | Where | Result |
+| --- | --- | --- |
+| X11/Athena | Docker, Xvfb | 37/37 |
+| SDL2 | Docker, dummy video | 44/44 |
+| Motif/CDE | Docker, Xvfb | 43/43 |
+| OPEN LOOK | Docker, Xvfb plus the olwm/Xephyr session tests | 50/50; the later Settings reproduction runs as an expected failure |
+| Window Maker | Docker, Xvfb | 39/39 |
+| GEM, direct / gemd | Docker | 40/40 / 41/41 |
+| GTK Wayland / elementary | Docker, headless Weston | 36/36 each |
+| elementary | `echo`, Pantheon | both close modes 3/3 |
+| Windows 11 | `whiskey`, interactive desktop | both close modes 3/3 |
+| Haiku | `hotel`, native desktop | both close modes 3/3 |
+| macOS | `mike`, remote CTest | 37/37 |
+
+The first X11 and Motif runs of the owned-close test failed because the test
+re-posted its own step. Those backends keep draining newly posted work, so
+window events were starved. The test now advances on a 20 ms worker tick, and
+both runs then pass.
+
 ## Whole-library UAT catalogue and parity audit (2026-12-03)
 
 The [UAT catalogue](../../uat/README.md) now covers the complete public

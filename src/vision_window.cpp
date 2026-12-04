@@ -60,7 +60,8 @@ namespace vision
                                  bool open_properties_on_start,
                                  bool open_settings_on_start,
                                  bool open_edit_form_on_start,
-                                 bool open_tables_on_start)
+                                 bool open_tables_on_start,
+                                 bool open_collections_on_start)
         : native::app_wnd(
               "Vision Native Feature Gallery", 36, 36, 820, 660)
         , _action("Activate", 20, 20, 120, 32)
@@ -107,6 +108,7 @@ namespace vision
         , _open_settings_on_start(open_settings_on_start)
         , _open_edit_form_on_start(open_edit_form_on_start)
         , _open_tables_on_start(open_tables_on_start)
+        , _open_collections_on_start(open_collections_on_start)
         , _inspector(*this)
         , _layout(*this)
         , _collections(*this)
@@ -328,6 +330,8 @@ namespace vision
         }
         if (_open_tables_on_start)
             native::app::post([this] { show_tables(); });
+        if (_open_collections_on_start)
+            native::app::post([this] { show_collections(); });
         if (_open_edit_form_on_start)
             native::app::post([this] { _edit_form.open(); });
         if (_open_splitter_on_start)

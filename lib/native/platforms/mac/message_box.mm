@@ -55,10 +55,23 @@ namespace native
             }];
             // Keep the synchronous C++ contract while AppKit owns the
             // sheet's placement, input and native dismissal animation.
+            // Running the run loop alone only queues window-server
+            // events; nothing would deliver clicks or keys to the sheet,
+            // so the alert would never answer and the program would
+            // freeze. Dequeue and dispatch them as -[NSApplication run]
+            // does. The sheet itself blocks its owner; other windows,
+            // timers and posted work stay live.
             while (!finished && guard.alive()) {
-                [[NSRunLoop currentRunLoop]
-                    runMode:NSDefaultRunLoopMode
-                    beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+                @autoreleasepool {
+                    NSEvent *event = [NSApp
+                        nextEventMatchingMask:NSEventMaskAny
+                                    untilDate:[NSDate dateWithTimeIntervalSinceNow:0.02]
+                                       inMode:NSDefaultRunLoopMode
+                                      dequeue:YES];
+                    if (event)
+                        [NSApp sendEvent:event];
+                    [NSApp updateWindows];
+                }
             }
             if (!finished)
                 [window endSheet:[alert window]

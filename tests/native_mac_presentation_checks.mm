@@ -426,6 +426,94 @@ namespace
             "owner sheet preserves the synchronous three-button result");
     }
 
+    NSButton *find_button(NSView *view, NSString *title) {
+        if ([view isKindOfClass:[NSButton class]] &&
+            [[(NSButton *)view title] isEqualToString:title])
+            return (NSButton *)view;
+        for (NSView *child in [view subviews])
+            if (NSButton *found = find_button(child, title))
+                return found;
+        return nil;
+    }
+
+    // Queue a left click exactly as the window server delivers one, so it
+    // reaches the button only if the waiting loop dispatches AppKit events.
+    void post_click(NSButton *button) {
+        NSWindow *window = [button window];
+        const NSRect frame = [button convertRect:[button bounds] toView:nil];
+        const NSPoint centre = NSMakePoint(NSMidX(frame), NSMidY(frame));
+        for (NSEventType type : {NSEventTypeLeftMouseDown, NSEventTypeLeftMouseUp}) {
+            [NSApp postEvent:[NSEvent mouseEventWithType:type
+                                                location:centre
+                                           modifierFlags:0
+                                               timestamp:[[NSProcessInfo processInfo] systemUptime]
+                                            windowNumber:[window windowNumber]
+                                                 context:nil
+                                             eventNumber:0
+                                              clickCount:1
+                                                pressure:type == NSEventTypeLeftMouseDown ? 1.0 : 0.0]
+                     atStart:NO];
+        }
+    }
+
+    // UAT-CHROME-004 on macOS: Vision opens the three-button alert from a
+    // button action and the user answers it with the mouse. The synchronous
+    // wait must keep dispatching AppKit events; a loop that only runs the
+    // run loop leaves the sheet's buttons dead and freezes the program.
+    void message_box_click_checks(native::app_wnd &root) {
+        NSWindow *window = mac::wnd_bindings.handle_from_object(&root);
+        native::button trigger("Three-button message...", 10, 10, 190, 30);
+        attach(trigger, root);
+        struct answer { NSString *title; native::message_box_result expected; };
+        for (const answer &round : {answer{@"No", native::message_box_result::no},
+                                    answer{@"Cancel", native::message_box_result::cancel},
+                                    answer{@"Yes", native::message_box_result::yes}}) {
+            native::message_box_result result = native::message_box_result::none;
+            bool returned = false;
+            const int connection = trigger.on_click.connect([&] {
+                result = native::message_box::show(
+                    root, "This is a standard three-button message dialog.",
+                    "Native Message Box", native::message_box_buttons::yes_no_cancel,
+                    native::message_box_icon::question);
+                returned = true;
+                return true;
+            });
+            __block bool clicked = false;
+            __block bool frozen = false;
+            NSString *title = round.title;
+            NSTimer *answer = [NSTimer scheduledTimerWithTimeInterval:0.3 repeats:NO
+                block:^(NSTimer *) {
+                    NSWindow *sheet = [window attachedSheet];
+                    if (NSButton *button = sheet ? find_button([sheet contentView], title) : nil) {
+                        post_click(button);
+                        clicked = true;
+                    }
+                }];
+            // Release a frozen sheet so the failure is reported, not hung.
+            NSTimer *watchdog = [NSTimer scheduledTimerWithTimeInterval:5 repeats:NO
+                block:^(NSTimer *) {
+                    if (NSWindow *sheet = [window attachedSheet]) {
+                        frozen = true;
+                        [window endSheet:sheet returnCode:NSModalResponseAbort];
+                    }
+                }];
+            NSButton *native_trigger = nil;
+            for (NSView *child in [[window contentView] subviews])
+                if (NSButton *found = find_button(child, @"Three-button message..."))
+                    native_trigger = found;
+            expect(native_trigger != nil, "the message trigger is a native AppKit button");
+            [native_trigger performClick:nil];
+            [answer invalidate];
+            [watchdog invalidate];
+            trigger.on_click.disconnect(connection);
+            expect(returned, "the three-button message returns to its caller");
+            expect(clicked, "the three-button message appears as an owner sheet");
+            expect(!frozen, "the three-button sheet accepts a real mouse click instead of freezing");
+            expect(result == round.expected, "the clicked alert button chooses the matching result");
+            expect([window attachedSheet] == nil, "the answered sheet is dismissed");
+        }
+    }
+
     void toolbar_checks(native::app_wnd &root) {
         vision::feature_properties dialog(root);
         dialog.create();
@@ -524,6 +612,7 @@ void native_mac_navigation_checks(native::app_wnd &root);
 void native_mac_presentation_checks(native::app_wnd &root) {
     closed_window_checks(root);
     message_box_checks(root);
+    message_box_click_checks(root);
     border_checks(root);
     toolbar_checks(root);
     native_mac_navigation_checks(root);

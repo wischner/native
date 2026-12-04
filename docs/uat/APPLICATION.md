@@ -127,3 +127,21 @@ window, the Input and window chrome window and a file dialog at each scale.
 Expected: geometry, text and pointer hit-testing stay consistent at each
 scale; nothing is clipped or blurred beyond the desktop's own scaling. Where
 the desktop has no scaling setting, record the fixed scale as the only run.
+
+### UAT-APP-010 — Window-manager close of every window after use
+
+Backends: all.
+
+Steps: open each Vision window from the **Window** menu in turn: Modeless
+inspector, Modal dialog, Layout managers, Collection controls, Advanced
+tables, Code editor, Split view, Input and window chrome, Properties and
+toolbars, Settings and date/time pickers, and Edit form and tab order. In
+each one click around: empty areas, lists and navigators, then the content.
+Close it from the desktop's own window controls: olwm window menu **Quit** on
+OPEN LOOK, the title-bar close button elsewhere, the closer on GEM. Repeat the
+pass once under the F5 debugger.
+
+Expected: every window disappears completely at once. No empty frame or
+title bar remains, and nothing remains that is cleared but not removed. Vision
+keeps running, its main window stays responsive and repaints, each window
+reopens intact, and Vision later exits normally.

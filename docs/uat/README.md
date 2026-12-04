@@ -35,12 +35,12 @@ TWM, or a GTK build on a non-Wayland session, is not an acceptance run.
 
 | Area | Scenarios | Entry point |
 | --- | --- | --- |
-| [Application, windows and menus](APPLICATION.md) | UAT-APP-001 to 009 | `vision`, `vision --uat-workbench` |
+| [Application, windows and menus](APPLICATION.md) | UAT-APP-001 to 010 | `vision`, `vision --uat-workbench` |
 | [Basic controls and keyboard](CONTROLS.md) | UAT-CTL-001 to 008 | `vision`, **Window → Edit form and tab order** |
 | [Layout managers](LAYOUT.md) | UAT-LAY-001 to 003 | **Window → Layout managers** |
 | [Graphics, images, fonts and themes](GRAPHICS.md) | UAT-GFX-001 to 007 | `vision`, `vision --uat-workbench`, `vision --new-features` |
 | [Clipboard](CLIPBOARD.md) | UAT-CLIP-001 to 004 | `vision`, **Window → Code editor** |
-| [Collections and trees](COLLECTIONS.md) | UAT-COL-001 to 004 | **Window → Collection controls** |
+| [Collections and trees](COLLECTIONS.md) | UAT-COL-001 to 005 | **Window → Collection controls**, `vision --collections` |
 | [Tables and column headers](TABLES.md) | UAT-TBL-001 to 008 | `vision --uat-tables` |
 | [Source editing](CODE-EDIT.md) | UAT-CODE-001 to 004 | **Window → Code editor** |
 | [Split views and tabs](SPLIT-TABS.md) | UAT-SPLIT-001 to 004 | `vision --split-view`, `vision --input-chrome`, `vision --uat-workbench` |
@@ -93,3 +93,8 @@ UAT findings. It is not a claim that these issues have been retested.
 
 The [second table retest](runs/2026-11-28-retest.md) records the remaining
 Macintosh/Haiku failures and the revised fixes and native regression evidence.
+
+The [2026-12-04 report](runs/2026-12-04-reported.md) records two later user
+findings. The OPEN LOOK window Quit failure is still open; it has been
+reproduced on the Settings window. The macOS three-button freeze is fixed and
+awaits UAT.

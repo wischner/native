@@ -2,7 +2,7 @@
 
 Covers Architecture Section 15 and the collection controls `accordion`,
 `icon_view` and `tree_view`. Prerequisites: **Window → Collection controls**
-from `vision`. The window holds an accordion of three icon views (Shapes,
+from `vision`, or start `vision --collections`. The window holds an accordion of three icon views (Shapes,
 Colors, Backgrounds) and a classic tree view.
 
 ### UAT-COL-001 — Accordion sections
@@ -50,3 +50,21 @@ from behind another one.
 Expected: scrolling is smooth and complete to both ends; no stale rows,
 white rectangles or double-drawn icons appear. Scrollbars keep the desktop's
 style and the arrows are not clipped.
+
+### UAT-COL-005 — Window-manager close after use
+
+Backends: all.
+
+Steps: open the collection window and use it: select an icon, expand another
+accordion section, select a tree item. Leave it open for at least a minute
+while working in the main window. Close it from the desktop's own window
+controls: olwm window menu **Quit** on OPEN LOOK, the title-bar close button
+on other desktops, the closer on GEM. Repeat once with Vision started under
+the F5 debugger, then reopen the window from the main window and close it
+again.
+
+Expected: the whole collection window disappears at once — frame, title,
+accordion, icon views, tree and check box. No part of it, nor an empty frame,
+stays on screen. Vision keeps running, the main window stays responsive and
+repaints, the window reopens intact, and Vision later exits normally. Under
+the debugger the program is never left stopped by a fault.

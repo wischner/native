@@ -1997,7 +1997,10 @@ commands check resource lifetime again after this event delivery.
 
 Visible-owner macOS message boxes use native NSAlert sheets, preserving the
 synchronous result while AppKit attaches and positions the alert on its owner.
-A hidden owner uses AppKit application-modal presentation.
+While it waits, the call dequeues and dispatches AppKit events itself, as
+`-[NSApplication run]` does; running the run loop alone would only queue
+clicks and keys, so the sheet could never be answered. The sheet blocks only
+its owner. A hidden owner uses AppKit application-modal presentation.
 
 AppKit date/time peers use the standard native text-field height and adaptive
 control background. Their native alignment rectangles center text and

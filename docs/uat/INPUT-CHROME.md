@@ -41,12 +41,16 @@ the folder path; cancellation reports "Folder selection cancelled".
 
 Backends: all.
 
-Steps: press **Three-button message…** and answer with each button in turn,
-then with Escape and the frame close where available.
+Steps: press **Three-button message…** and answer by clicking each button
+in turn: Yes, No and Cancel. Open it again and answer with the keyboard
+(Return for the default button, Escape), then with the frame close where
+available. While an alert is open, move and use another Vision window.
 
 Expected: the desktop's standard alert, with its icon and three buttons,
-blocks only its owner. The window reports Yes/No/Cancel style results as
-chosen and the cancellation result for Escape or close.
+blocks only its owner. Every click and key reaches the alert at once; the
+program never freezes with the alert on screen (on macOS it is a sheet on the
+owner). The window reports Yes/No/Cancel style results as chosen and the
+cancellation result for Escape or close. Other windows stay responsive.
 
 ### UAT-CHROME-005 — Rulers and status bar
 

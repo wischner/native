@@ -26,6 +26,16 @@ acceptance remains pending even where an automated interaction passes.
 The [second user retest](runs/2026-11-28-retest.md) preserves failures for
 TBL-007, TBL-009 and TBL-010; the revised fixes await a new visual retest.
 
+## Reported 2026-12-04
+
+The [2026-12-04 report](runs/2026-12-04-reported.md) preserves both findings
+and the reproduction record.
+
+| Issue | Scenario | Backends | Defect and implementation | Acceptance |
+| --- | --- | --- | --- | --- |
+| COL-001 | UAT-COL-005, UAT-APP-010 | OPEN LOOK | olwm Quit leaves a used window on screen: its controls are removed, but the empty frame and title stay. Reported on the collection window. Reproduced on **Settings and Pickers**: click the empty part of the navigator list, then the page, then Quit. XView warns "Notifier error: Unknown client" and "invalid object (not a pointer), xv_get". A sweep of all eleven Window-menu windows reproduced it only on Settings. Left unfixed by request. `native_openlook_settings_quit_tests` reproduces it and is registered as an expected failure. `native_openlook_session_tests` and `native_owned_close_runtime_tests` guard the other paths. | Open — reproduced |
+| CHROME-001 | UAT-CHROME-004 | Macintosh | The three-button message froze the program: the synchronous sheet wait ran the run loop without dispatching AppKit events, so clicks and keys never reached the alert. It now dequeues and sends events while waiting. `native_mac_runtime_tests` answers the alert with real clicks. | Awaiting UAT |
+
 ## File and folder audit
 
 The [file-dialog audit](runs/2026-11-28-file-dialogs.md) records implementation
