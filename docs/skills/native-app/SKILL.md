@@ -37,6 +37,9 @@ same `docs/` paths against that checkout.
    signals to application state; update dependent UI explicitly after
    programmatic changes. Resize against `get_client_bounds()` or install a
    layout so non-client toolbars, rulers, and status bars retain their space.
+   Keep preferences that outlive a run in typed `configuration<T>` values
+   ([Chapter 23](../../manuals/programming-native/23-PERSISTENT-CONFIGURATION.md))
+   rather than writing settings files from application code.
 6. Link the CMake target `native`; include `<native.h>` and standard C++
    headers, with no toolkit types or private `lib/native` headers. Follow
    [consumer integration](../../manuals/programming-native/12-BUILDING-AND-DISTRIBUTING.md#native-as-a-cmake-dependency)

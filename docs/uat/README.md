@@ -94,6 +94,10 @@ UAT findings. It is not a claim that these issues have been retested.
 The [second table retest](runs/2026-11-28-retest.md) records the remaining
 Macintosh/Haiku failures and the revised fixes and native regression evidence.
 
+The [implementation checks](runs/2026-11-28-implementation.md) and the
+[file-dialog audit](runs/2026-11-28-file-dialogs.md) record build and
+automated evidence gathered before manual UAT. They are not UAT passes.
+
 The [2026-12-04 report](runs/2026-12-04-reported.md) records two later user
 findings. The OPEN LOOK window Quit failure is still open; it has been
 reproduced on the Settings window. The macOS three-button freeze is fixed and

@@ -464,6 +464,7 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 | [Files and folders](docs/uat/FILE-DIALOGS.md) | Six scenarios for compound masks, groups, open/save/folder selection, overwrite and native presentation. |
 | [File-dialog audit](docs/uat/runs/2026-11-28-file-dialogs.md) | Per-backend implementation, fixes, build/runtime evidence and manual limits. |
 | [Tables](docs/uat/TABLES.md) | Eight scenarios for both Vision tables: headers, sorting, resizing, groups, scrolling, reordering, stable IDs and close/reopen. |
+| [Second table retest](docs/uat/runs/2026-11-28-retest.md) | Remaining Mac/Haiku table and header failures, revised fixes and native regression evidence. |
 | [UAT issues](docs/uat/ISSUES.md) | Original defects mapped to scenarios, implementation and acceptance status. |
 | [Implementation checks](docs/uat/runs/2026-11-28-implementation.md) | Build/runtime evidence, assisted OPEN LOOK observations and remaining manual UAT scope. |
 | [Initial report](docs/uat/runs/2026-11-28-reported.md) | Preserved user findings, including Elementary OS as the clarified AWESOME profile. |

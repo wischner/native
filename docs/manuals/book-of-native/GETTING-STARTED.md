@@ -393,7 +393,6 @@ login session at `wayland-0`. See the elementary VM runtime note for observed
 desktop test limits. For deployment without debugging, build the target and
 run `scripts/linux/elementary-vm/deploy.sh` directly.
 
-
 ## Settings and date/time gallery
 
 Run the selected Vision binary with `--settings`, or choose **Settings and
@@ -405,7 +404,6 @@ installed on a native deployment too.
 Haiku's Docker SDK supplies the shared-kit headers and static libraries for
 its native date/time editors. No new F5 profile is needed.
 
-
 ## Resource compiler
 
 Backend builds also produce `tools/rc/rc` (`rc.exe` on Windows) beneath their
@@ -416,17 +414,22 @@ Run it inside the hosted SDK as shown in the
 [build chapter](BUILD-SYSTEM.md#resource-compiler). No display is needed.
 The existing Vision F5 launch configurations continue to start Vision.
 
+## Acceptance checks
+
+[UAT](../../uat/README.md) follows builds and automated regressions on the
+matching desktop. Run `vision --uat-tables` for table/header scenarios and
+`vision --uat-files <directory>` for open/save/folder filters and presentation.
+`vision --uat-workbench` covers public features with no other window, and
+`--collections`, `--settings`, `--properties`, `--split-view`,
+`--input-chrome` and `--edit-form` open their gallery windows directly. The
+[README](../../../README.md) lists every option, and each scenario names
+its entry point.
 
 `vision --new-features` opens the recent-feature acceptance window;
 `vision --new-features --features-smoke` checks it and exits. Run it in the
 backend's normal session and retain its sibling `retro-terminal/` font assets.
 See the [walkthrough](../programming-native/22-TOOLBARS-AND-PROPERTIES.md#new-feature-acceptance-window).
 
-## Acceptance checks
-
-[UAT](../../uat/README.md) follows builds and automated regressions on the
-matching desktop. Run `vision --uat-tables` for table/header scenarios and
-`vision --uat-files <directory>` for open/save/folder filters and presentation.
 Prepare a revision-stamped checklist with
 `python3 scripts/uat/run.py --backend <backend>`. A passing build or automated
 fixture does not mark these manual scenarios passed.

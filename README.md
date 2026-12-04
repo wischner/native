@@ -148,10 +148,11 @@ docker run --rm -v "$PWD:$PWD" -w "$PWD" \
     -R 'native_(core|file_filter_api)_tests'
 ```
 
-The latest [file-dialog audit](docs/uat/runs/2026-11-28-file-dialogs.md) records
-all eleven Docker builds and the remote Mac build, plus focused runtime
-results. Motif dialog assertions pass but an unresolved sanitizer allocation
-remains. Build success and automated tests do not establish visual acceptance.
+The latest [whole-library audit](docs/manuals/book-of-native/FEATURE-MATRIX.md#whole-library-uat-catalogue-and-parity-audit-2026-12-03)
+and its [2026-12-04 follow-up](docs/manuals/book-of-native/FEATURE-MATRIX.md#collection-close-and-message-box-regressions-2026-12-04)
+record all eleven Docker builds, every Linux suite, the remote Mac suite and
+native close/runtime checks on the Windows, Haiku and elementary VMs.
+Build success and automated tests do not establish visual acceptance.
 
 Vision provides these acceptance windows:
 
@@ -162,6 +163,7 @@ Vision provides these acceptance windows:
 | `--uat-workbench` | Password entry, tab strip, standard icons, resize/dither, persistent counter, screens, drag capture and icon text |
 | `--split-view`, `--input-chrome` | Split views, four-edge tabs, combos, list box, rulers, status bar, folder and message dialogs |
 | `--new-features` | Resources, icons, canvas input, hosted toolbar and rulers; add `--features-smoke` for automated checks |
+| `--collections` | Accordion, icon views and tree view; window-manager close after use |
 | `--settings` | Searchable settings pages and date/time restrictions |
 | `--properties` | Toolbars, property types and custom dropdowns |
 | `--edit-form` | Tab order, validation and Enter-as-Tab |

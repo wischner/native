@@ -75,6 +75,14 @@ both runs then pass.
   `native_windows_runtime_tests` passed. On `echo`, the GTK icon-ink and
   window API tests passed. A fresh olwm sweep of the other ten Window-menu
   windows (open, click a 4×4 grid, olwm Quit) passed for all ten.
+- **Motif file-dialog allocation rechecked.** The 2026-11-28 audit's
+  unsuppressed 104-byte `XtGetSelectionValue`/`_XmColorObjCreate` allocation
+  no longer reproduces. With LeakSanitizer enabled and the unchanged narrow
+  Motif suppressions, `native_file_dialog_tests` passed five times in a row
+  under Xvfb. It also passed three times inside a full `cde-xephyr` session
+  with `dtsession` and `dtwm` running. The only reports were the
+  independently reproduced, suppressed `XtOwnSelection`/`XtDisownSelection`
+  entries. The open-issue row is removed.
 
 ## Whole-library UAT catalogue and parity audit (2026-12-03)
 

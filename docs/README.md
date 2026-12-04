@@ -19,6 +19,7 @@ construction sequence. For implementing the library, use the
 | [Reusable skills](skills/README.md) | Application construction, target builds and packaging, control composition, verification |
 | [Agent roles](agents/README.md) | Provider-neutral builder, reviewer, and verifier instructions |
 | [Exceptional notes](notes/README.md) | Remote hosts, unusual dependencies, open issues and dated reviews |
+| [Standards review](ADJUST.md) | Dated standards audit, repairs, sanitizer policy and SDK exceptions |
 
 The [repository contributor brief](../AGENTS.md) maps maintained documents and
 states when an implementation change requires a documentation refresh.

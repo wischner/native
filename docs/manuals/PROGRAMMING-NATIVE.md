@@ -98,12 +98,14 @@ that are not separate controls.
 | Boolean and exclusive choices | `check`, `radio` | [Selection](programming-native/08-SELECTION-CONTROLS.md#a-complete-selection-example) |
 | Text list | `list`, alias `list_box` | [Selection](programming-native/08-SELECTION-CONTROLS.md#a-complete-selection-example), [choices](programming-native/17-INPUT-DIALOGS-AND-WINDOW-CHROME.md#build-choices-and-standard-dialogs-step-by-step) |
 | Single-line, multiline, read-only text | `text_edit` | [Text editing](programming-native/11-CLIPBOARD-AND-TEXT-EDITING.md#a-complete-editing-example), [read-only help](programming-native/21-SETTINGS-AND-PICKERS.md#step-3-run-the-window) |
+| Secret single-line entry | `password_edit` | [Password field](programming-native/22-TOOLBARS-AND-PROPERTIES.md#take-a-secret-with-a-password-field) |
 | Fixed or editable dropdown | `combo_box` | [Choices](programming-native/17-INPUT-DIALOGS-AND-WINDOW-CHROME.md#build-choices-and-standard-dialogs-step-by-step) |
 | Image items and hierarchy | `icon_view`, `tree_view` | [Collection browser](programming-native/13-COLLECTION-AND-DISCLOSURE-CONTROLS.md#build-a-collection-browser-step-by-step) |
 | Collapsible sections | `accordion` | [Collection browser](programming-native/13-COLLECTION-AND-DISCLOSURE-CONTROLS.md#build-a-collection-browser-step-by-step) |
 | Multiple columns, groups, multiselection | `table_view`, `table_store` | [Small table](programming-native/14-ADVANCED-TABLE-VIEWS.md#build-a-small-table-step-by-step) |
 | Source text and completion | `code_edit` | [Source editor](programming-native/15-SOURCE-EDITING.md#build-a-source-editor-step-by-step) |
 | Resizable panes and pages | `split_view`, `tab_view` | [Tabbed workspace](programming-native/16-SPLIT-VIEWS-AND-TABS.md#build-a-tabbed-workspace-step-by-step) |
+| Selection-only tabs at a window edge | `tab_view::set_selection_only`, legacy `tab_strip` | [Tab strip](programming-native/22-TOOLBARS-AND-PROPERTIES.md#choose-content-with-a-tab-strip) |
 | Structural child host | `panel` | [Drawing panel](programming-native/18-PANELS-AND-CANVASES.md#build-a-drawing-panel-step-by-step) |
 | Drawing with scrolling | `canvas` | [Drawing panel](programming-native/18-PANELS-AND-CANVASES.md#build-a-drawing-panel-step-by-step) |
 | Persistent application preferences | `configuration<T>`, `app::set_name` | [Configuration](programming-native/23-PERSISTENT-CONFIGURATION.md) |

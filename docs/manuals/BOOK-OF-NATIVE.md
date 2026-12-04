@@ -53,11 +53,12 @@ rows. File dialogs accept separate patterns or semicolon alternatives such as
 The [feature matrix](book-of-native/FEATURE-MATRIX.md) is the dated verification
 record; its suite counts apply to the tested revisions, not every later build.
 The [backend issue register](../notes/BACKEND-OPEN-ISSUES.md) tracks unresolved
-diagnostics and capability limits. The November 28
-[file-dialog audit](../uat/runs/2026-11-28-file-dialogs.md) records successful
-builds across all targets and scoped runtime results, including the unresolved
-Motif sanitizer exit. OPEN LOOK's text-scroll repair passes the formerly
-failing native control test. Other historical failures require their own reruns.
+diagnostics and capability limits. The December 3
+[whole-library audit](book-of-native/FEATURE-MATRIX.md#whole-library-uat-catalogue-and-parity-audit-2026-12-03)
+and its December 4 follow-up record successful builds on every target and
+passing automated suites; the only expected failure reproduces the open
+OPEN LOOK window Quit defect. Historical failures need their own reruns
+before they are treated as fixed.
 
 [UAT](../uat/README.md) is a separate manual acceptance phase. Table/header
 retests and file-dialog visual checks remain pending where recorded; compiling

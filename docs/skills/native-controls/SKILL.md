@@ -19,7 +19,9 @@ writing code. Read only the chapters needed for the requested interface.
 | Source text and completion | [15](../../manuals/programming-native/15-SOURCE-EDITING.md) |
 | Panes, pages, structural hosts, drawing | [16](../../manuals/programming-native/16-SPLIT-VIEWS-AND-TABS.md), [18](../../manuals/programming-native/18-PANELS-AND-CANVASES.md) |
 | Searchable settings, holiday rules, time steps | [21](../../manuals/programming-native/21-SETTINGS-AND-PICKERS.md) |
-| Toolbars, status, typed/custom properties | [22](../../manuals/programming-native/22-TOOLBARS-AND-PROPERTIES.md) |
+| Owned windows, modal dialogs, file/folder/message panels | [9](../../manuals/programming-native/09-OWNED-WINDOWS-AND-DIALOGS.md), [17](../../manuals/programming-native/17-INPUT-DIALOGS-AND-WINDOW-CHROME.md) |
+| Toolbars, status, edge tab strips, password fields, typed/custom properties | [22](../../manuals/programming-native/22-TOOLBARS-AND-PROPERTIES.md) |
+| Image effects and animated shader views | [20](../../manuals/programming-native/20-IMAGE-SHADERS.md) |
 
 Choose the simplest control whose semantics match. `list`/`list_box` is
 single-selection text; `table_view` supports multiple selection and models;
