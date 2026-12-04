@@ -319,10 +319,15 @@ namespace native
 
 namespace native::detail
 {
-    mouse_capabilities backend_mouse_capabilities() { return {true, false, false, false}; }
-    bool backend_capture_mouse(wnd &, mouse_capture_options, std::string &error) {
-        error = "Explicit pointer capture is unavailable on this backend.";
-        return false;
+    mouse_capabilities backend_mouse_capabilities() { return {true, true, false, false}; }
+    bool backend_capture_mouse(wnd &owner, mouse_capture_options, std::string &error) {
+        // Native views request B_POINTER_EVENTS on every press, so a held
+        // drag already reaches the pressed view outside its bounds.
+        if (!pointer_buttons_held(owner)) {
+            error = "Haiku drag capture requires a held mouse button.";
+            return false;
+        }
+        return true;
     }
     void backend_release_mouse(wnd &owner, mouse_capture_mode) { backend_refresh_mouse(owner); }
     void backend_refresh_mouse(wnd &owner) { mouse_access::refresh(owner); }

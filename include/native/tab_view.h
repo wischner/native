@@ -246,6 +246,8 @@ namespace native
         std::vector<std::unique_ptr<tab_item>> _items;
         int _selected_index = -1;
         int _tab_height = 24;
+        // Band thickness without an override, restored when one is cleared.
+        int _themed_tab_height = 24;
         std::optional<dim> _tab_height_override;
         int _tab_inset = 0;
         int _tab_padding = 20;

@@ -229,57 +229,137 @@ namespace native
         // Return dimensions selected by the active backend.
         virtual metrics defaults() const = 0;
 
-        // Return individual native dimensions used by themed shapes.
+        // Return the height of a standard push button. The getters below
+        // return individual native dimensions used by themed shapes.
         int get_button_height() const;
         // Return the backend's standard application toolbar band height.
         int get_toolbar_height() const;
+
+        // Return the height of a native application menu bar.
         int get_menu_bar_height() const;
+
+        // Return the height of one popup menu item row.
         int get_menu_item_height() const;
+
+        // Return the minimum width of a popup menu or list.
         int get_popup_width() const;
+
+        // Return the horizontal padding between a frame and its text.
         int get_text_padding_x() const;
+
+        // Return the height of a single-line text editor.
         int get_text_edit_height() const;
 
         // Return the optional standalone form height; zero means no override.
         int get_form_control_height() const;
+
+        // Return the height of a check box with its label.
         int get_check_height() const;
+
+        // Return the height of a radio button with its label.
         int get_radio_height() const;
+
+        // Return the height of one text list row.
         int get_list_item_height() const;
+
+        // Return the height of one table body row.
         int get_table_row_height() const;
+
+        // Return the width of the border drawn around a table.
         int get_table_outer_border_extent() const;
+
+        // Return the inset of a focus indicator inside its element.
         int get_focus_inset() const;
+
+        // Return the side length of a disclosure indicator.
         int get_disclosure_size() const;
+
+        // Return the side length of a column sort indicator.
         int get_sort_indicator_size() const;
+
+        // Return the side length of a caption button such as close.
         int get_caption_button_size() const;
+
+        // Return whether native trees connect items with lines.
         bool get_tree_lines_visible() const;
+
+        // Return the height of one tree item row.
         int get_tree_row_height() const;
+
+        // Return the horizontal padding inside a tree row.
         int get_tree_horizontal_padding() const;
+
+        // Return the indentation added for each tree level.
         int get_tree_indent_width() const;
+
+        // Return the gap between a tree icon and its label.
         int get_tree_item_gap() const;
+
+        // Return the vertical padding around a tree icon.
         int get_tree_icon_vertical_padding() const;
+
+        // Return the height of a table column header.
         int get_header_height() const;
+
+        // Return the horizontal padding inside a column header.
         int get_header_padding_x() const;
+
+        // Return the gap between header text and its sort indicator.
         int get_header_gap() const;
+
+        // Return the extent of a tab across its strip.
         int get_tab_height() const;
+
+        // Return the horizontal padding around an icon grid.
         int get_icon_view_padding_x() const;
+
+        // Return the vertical padding around an icon grid.
         int get_icon_view_padding_y() const;
+
+        // Return the horizontal gap between icon grid items.
         int get_icon_view_item_gap_x() const;
+
+        // Return the vertical gap between icon grid items.
         int get_icon_view_item_gap_y() const;
+
+        // Return the gap between an icon and its label.
         int get_icon_view_label_gap() const;
+
+        // Return the minimum width of one icon grid item.
         int get_icon_view_min_item_width() const;
+
+        // Return the thickness of a separator line.
         int get_separator_extent() const;
+
+        // Return the thickness of a scrollbar.
         int get_scrollbar_extent() const;
+
+        // Return the minimum length of a scrollbar thumb.
         int get_scrollbar_min_thumb() const;
+
+        // Return the height of a status bar.
         int get_status_bar_height() const;
+
+        // Return the thickness of a ruler strip.
         int get_ruler_extent() const;
+
+        // Return whether the last table column fills spare width.
         bool get_table_fill_last_column() const;
 
         // Return complete bounds for variable-length linear shapes. The
-        // caller supplies the length along the shape's main axis.
+        // caller supplies the length along the shape's main axis. This
+        // one returns separator bounds.
         size get_separator_size(separator_orientation orientation,
                                 int length) const;
+
+        // Return scrollbar bounds for a length along its axis.
         size get_scrollbar_size(scrollbar_orientation orientation,
                                 int length) const;
+
+        // Return status bar bounds for a window width.
         size get_status_bar_size(int width) const;
+
+        // Return ruler bounds for a length along its axis.
         size get_ruler_size(ruler_orientation orientation,
                             int length) const;
 
@@ -288,33 +368,88 @@ namespace native
 
         // Return opaque colors for custom compositions. Unlike the raw
         // palette, these getters never use transparency as a sentinel.
+        // This one returns the face colour of an enabled button.
         rgba get_button_background_color() const;
+
+        // Return the outer border colour of a button.
         rgba get_button_border_color() const;
+
+        // Return the light bevel colour of a raised button.
         rgba get_button_highlight_color() const;
+
+        // Return the dark bevel colour of a raised button.
         rgba get_button_shadow_color() const;
+
+        // Return the text colour of an enabled button.
         rgba get_button_foreground_color() const;
+
+        // Return the text colour of a disabled button.
         rgba get_button_disabled_foreground_color() const;
+
+        // Return the face colour of a button under the pointer.
         rgba get_button_hot_background_color() const;
+
+        // Return the text colour of a button under the pointer.
         rgba get_button_hot_foreground_color() const;
+
+        // Return the face colour of a pressed button.
         rgba get_button_pressed_background_color() const;
+
+        // Return the text colour of a pressed button.
         rgba get_button_pressed_foreground_color() const;
+
+        // Return the background colour of a menu bar.
         rgba get_menu_bar_background_color() const;
+
+        // Return the colour of the menu bar's top edge.
         rgba get_menu_bar_top_color() const;
+
+        // Return the colour of the menu bar's bottom edge.
         rgba get_menu_bar_bottom_color() const;
+
+        // Return the text colour of an enabled menu item.
         rgba get_menu_foreground_color() const;
+
+        // Return the text colour of a disabled menu item.
         rgba get_menu_disabled_foreground_color() const;
+
+        // Return the background colour of a highlighted menu item.
         rgba get_menu_hot_background_color() const;
+
+        // Return the text colour of a highlighted menu item.
         rgba get_menu_hot_foreground_color() const;
+
+        // Return the background colour of a popup menu.
         rgba get_menu_popup_background_color() const;
+
+        // Return the border colour of a popup menu.
         rgba get_menu_popup_border_color() const;
+
+        // Return the background colour of document content.
         rgba get_content_background_color() const;
+
+        // Return the background colour of alternating content rows.
         rgba get_content_alternate_background_color() const;
+
+        // Return the text colour of document content.
         rgba get_content_foreground_color() const;
+
+        // Return the background colour of a focused selection.
         rgba get_selection_background_color() const;
+
+        // Return the text colour of a focused selection.
         rgba get_selection_foreground_color() const;
+
+        // Return the background colour of an unfocused selection.
         rgba get_inactive_selection_background_color() const;
+
+        // Return the text colour of an unfocused selection.
         rgba get_inactive_selection_foreground_color() const;
+
+        // Return the colour of separator lines.
         rgba get_separator_color() const;
+
+        // Return the colour of a keyboard focus indicator.
         rgba get_focus_color() const;
 
         // Draw a button in its default state.
@@ -351,6 +486,7 @@ namespace native
         virtual rgba
         get_toolbar_text_color(const state &element_state) const;
 
+        // Draw a menu title in its default state.
         theme &draw_menu_title(const rect &bounds,
                                const std::string &text);
 

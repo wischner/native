@@ -392,6 +392,19 @@ namespace linux::sdl2
 
     void file_browser::selection_changed(native::table_row_id id) {
         _pending_overwrite.clear();
+        if (_multiple) {
+            const auto selection = selected_results();
+            if (selection.size() > 1) {
+                _multiple_summary = std::to_string(selection.size()) +
+                    (_directory_mode ? " folders selected" : " files selected");
+                if (!_directory_mode)
+                    _name.set_text(_multiple_summary);
+                _status = _multiple_summary;
+                _window.invalidate();
+                return;
+            }
+            _multiple_summary.clear();
+        }
         if (!valid_entry(id))
             return;
         const file_browser_entry &entry = _browser_entries[id - 1];
@@ -456,7 +469,39 @@ namespace linux::sdl2
             : fs::path();
     }
 
+    std::vector<fs::path> file_browser::selected_results() const {
+        std::vector<fs::path> selection;
+        for (const auto row : _entries.get_selected_rows())
+            if (valid_entry(row) &&
+                _browser_entries[row - 1].directory == _directory_mode)
+                selection.push_back(_browser_entries[row - 1].path);
+        return selection;
+    }
+
+    bool file_browser::accept_selection(std::vector<fs::path> selection) {
+        for (auto &path : selection) {
+            const bool usable = _directory_mode ? path_is_directory(path)
+                                                : path_is_regular_file(path);
+            if (!usable) {
+                _status = "A selected item no longer exists.";
+                _window.invalidate();
+                return true;
+            }
+            path = normalize_path(path);
+        }
+        _paths = std::move(selection);
+        if (_window.get_created())
+            _window.close(native::dialog_result::accepted);
+        return true;
+    }
+
     bool file_browser::accept() {
+        if (_multiple && !_multiple_summary.empty() &&
+            (_directory_mode || _name.get_text() == _multiple_summary)) {
+            auto selection = selected_results();
+            if (selection.size() > 1)
+                return accept_selection(std::move(selection));
+        }
         if (_directory_mode) {
             const fs::path selected = selected_path();
             return accept_path(

@@ -89,7 +89,11 @@ namespace
                    "fill-width control occupies its complete slot width");
             expect(box_.get_bounds().y1() == initial_bounds.y1() &&
                        box_.get_bounds().h() == initial_bounds.h(),
-                   "fill-width control retains vertical sizing and alignment");
+                   ("fill-width control retains vertical sizing and alignment: y=" +
+                    std::to_string(box_.get_bounds().y1()) + " h=" +
+                    std::to_string(box_.get_bounds().h()) + ", initially y=" +
+                    std::to_string(initial_bounds.y1()) + " h=" +
+                    std::to_string(initial_bounds.h())).c_str());
             bar_.set_items(original);
             expect(box_.get_bounds().w() == initial_bounds.w() &&
                        box_.get_bounds().x1() == initial_bounds.x1(),

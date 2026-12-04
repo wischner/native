@@ -788,6 +788,9 @@ classic window managers. Titles (`WM_NAME`) and icon names (`WM_ICON_NAME`)
 are published separately by `x_window_title.*`; see
 [Icon text](#icon-text). Xt/WINGs initialize their character locale before
 converting titles; the desktop's fonts still determine available glyphs.
+When the process locale cannot represent every character as ICCCM text,
+the adapter publishes the exact bytes as `UTF8_STRING` instead of a lossy
+replacement.
 
 ## Top-level window icons
 

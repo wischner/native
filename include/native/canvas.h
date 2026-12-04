@@ -85,8 +85,12 @@ namespace native
         // Such bars live outside the canvas and reserve no canvas space.
         bool get_window_scrollbars() const;
 
-        // Return whether each scrollbar is visible, in the canvas or frame.
+        // Return whether the horizontal scrollbar is visible, in the canvas
+        // or its frame.
         bool get_horizontal_scrollbar_visible() const;
+
+        // Return whether the vertical scrollbar is visible, in the canvas
+        // or its frame.
         bool get_vertical_scrollbar_visible() const;
 
         // Accept a backend-originated absolute scroll position.
@@ -112,9 +116,13 @@ namespace native
         // End a scrollbar gesture before dispatching pointer cancellation.
         void on_native_mouse_cancel(mouse_cancel_reason reason) override;
 
-        // Route pointer input to scrollbar chrome before the client.
+        // Route pointer motion to scrollbar chrome before the client.
         void on_native_mouse_move(const point &position) override;
+
+        // Route button transitions to scrollbar chrome before the client.
         void on_native_mouse_click(mouse_event event) override;
+
+        // Scroll the viewport unless a connected handler consumes the wheel.
         void on_native_mouse_wheel(mouse_wheel_event event) override;
 
     protected:

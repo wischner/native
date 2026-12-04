@@ -25,6 +25,8 @@ namespace native
     namespace detail
     {
         class control_render_access;
+
+        // Paint a tree with the shared library renderer.
         void draw_tree_view(tree_view &control, gpx &graphics);
     }
 

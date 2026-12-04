@@ -42,9 +42,9 @@ namespace native
         // Enable or disable confirmation before replacing a file.
         save_file_dialog &set_confirm_overwrite(bool confirm);
 
+    protected:
         // Present the chooser after create(); completion emits the
         // inherited on_modal_close signal.
-    protected:
         void show_native() override;
 
     private:

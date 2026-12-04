@@ -242,7 +242,10 @@ An old token can safely outlive destruction/recreation and never releases a
 new lease. Never automatically reacquire after loss of focus.
 
 Current SDL2 supports drag and relative capture; X11-family and Windows support
-explicit drag capture. Haiku, macOS and GEMix report explicit capture unavailable.
+explicit drag capture. GTK Wayland/elementary, macOS and Haiku support drag
+capture only while a mouse button is held, because their toolkits already keep
+the pressed view's implicit grab; acquire it from the press handler. GEMix
+reports explicit capture unavailable.
 All adapters report unaccelerated motion unavailable; a request requiring it
 fails rather than inventing raw input. Existing private canvas drags still
 continue outside the client. Check capabilities instead of testing toolkit names.

@@ -108,13 +108,15 @@ class Package:
     def resolve(self, name, directories=()):
         """Resolve a target library without falling back to host cross libraries."""
         for directory in [*directories, *self.search]:
-            path = directory / name
-            if path.is_file():
-                return path
+            # Windows imports ignore case; report the entry's own spelling,
+            # also when the build host's filesystem is case-insensitive.
             if self.system == 'Windows' and directory.is_dir():
                 for entry in directory.iterdir():
                     if entry.name.lower() == name.lower() and entry.is_file():
                         return entry
+            path = directory / name
+            if path.is_file():
+                return path
         if name in self.runtime:
             return self.runtime[name]
         path = Path(run(self.info['compiler'], f'-print-file-name={name}'))

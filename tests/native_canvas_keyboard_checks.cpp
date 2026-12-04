@@ -331,6 +331,10 @@ void check_canvas_keyboard(native::app_wnd &parent) {
         send_key(down, XKeysymToKeycode(display, XK_a), 0);
     };
     auto blur = [&] {
+        // Backends ignore FocusOut while native focus remains inside the
+        // window, so move server focus away before delivering the event.
+        XSetInputFocus(display, PointerRoot, RevertToPointerRoot, CurrentTime);
+        XSync(display, False);
         XEvent event{};
         event.xfocus.type = FocusOut;
         event.xfocus.display = display;

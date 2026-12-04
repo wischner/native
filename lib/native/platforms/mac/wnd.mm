@@ -422,10 +422,15 @@ namespace native
 
 namespace native::detail
 {
-    mouse_capabilities backend_mouse_capabilities() { return {true, false, false, false}; }
-    bool backend_capture_mouse(wnd &, mouse_capture_options, std::string &error) {
-        error = "Explicit pointer capture is unavailable on this backend.";
-        return false;
+    mouse_capabilities backend_mouse_capabilities() { return {true, true, false, false}; }
+    bool backend_capture_mouse(wnd &owner, mouse_capture_options, std::string &error) {
+        // AppKit delivers a held drag to the view that received the press,
+        // also outside its window; no further native grab is required.
+        if (!pointer_buttons_held(owner) || [NSEvent pressedMouseButtons] == 0) {
+            error = "AppKit drag capture requires a held mouse button.";
+            return false;
+        }
+        return true;
     }
     void backend_release_mouse(wnd &owner, mouse_capture_mode) { backend_refresh_mouse(owner); }
     void backend_refresh_mouse(wnd &owner) { mouse_access::refresh(owner); }

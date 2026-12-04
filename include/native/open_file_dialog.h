@@ -28,9 +28,9 @@ namespace native
         // Enable or disable selecting more than one file.
         open_file_dialog &set_allow_multiple(bool allow_multiple);
 
+    protected:
         // Present the chooser after create(); completion emits the
         // inherited on_modal_close signal.
-    protected:
         void show_native() override;
 
     private:

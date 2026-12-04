@@ -47,8 +47,14 @@ namespace native
         class mouse_access;
         class wnd_peer;
         struct wnd_lifetime;
+
+        // Return the deepest visible descendant of root under a point.
         wnd *deepest_at(wnd &root, point position);
+
+        // Return the descendant of root that receives keyboard input.
         wnd *input_target(wnd &root);
+
+        // Clear held input state for root and its descendants.
         void reset_input(wnd &root);
     }
 
@@ -335,9 +341,13 @@ namespace native
         // preserves it; single-line inputs use their theme's standard height.
         virtual rect constrain_bounds(const rect &bounds) const;
 
-        // Apply cached geometry to a created backend resource.
+        // Apply the cached position to a created backend resource.
         virtual void apply_position();
+
+        // Apply the cached dimensions to a created backend resource.
         virtual void apply_dimensions();
+
+        // Apply cached position and dimensions together.
         virtual void apply_bounds();
 
         // Apply the cached parent to a created backend resource.

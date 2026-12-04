@@ -299,9 +299,12 @@ control insets, so embedding a field does not enlarge the band.
 
 Prefer `native::standard_icon(native::standard_icon_id::copy)` when it returns
 a non-null image; use an application resource otherwise. GEM shares Ted's
-16x16 command bitmaps without scaling. The shared catalog includes New, Open,
-Save, Save As, Undo, Cut, Copy and Paste; unsupported operations return null.
-The artwork's GPL-2.0-or-later terms are recorded under `third_party/ted`.
+16x16 command bitmaps without scaling: New, Open, Save, Save As, Undo, Cut,
+Copy and Paste. GTK Wayland/elementary, macOS and Windows return all twelve
+commands as 24-pixel artwork from the desktop's own catalog: the GTK icon
+theme, SF Symbols, or the WinUI command glyph font. X11, SDL2, Motif, OPEN
+LOOK, Window Maker and Haiku have no desktop command catalog and return null.
+The Ted artwork's GPL-2.0-or-later terms are recorded under `third_party/ted`.
 
 Toolbar metrics are queried through the root window's graphics context;
 child canvases need not own an operating-system graphics context (SDL2 does

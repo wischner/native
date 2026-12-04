@@ -9,7 +9,9 @@ Record OS/toolkit, theme, scale and the build under test.
 
 ### UAT-FILE-001 — Presentation, navigation and cancellation
 
-Open each of Open file, Save file and Select folder. Inspect native fonts,
+Backends: all.
+
+Steps: Open each of Open file, Save file and Select folder. Inspect native fonts,
 labels, button alignment, visible paths, icons and focus. Navigate into the
 nested folder and back, resize where supported, and cancel with both the
 button and window close. Repeat with the owner near a screen edge.
@@ -20,7 +22,9 @@ Cancellation reports no selected paths. Native appearance matches its desktop.
 
 ### UAT-FILE-002 — Compound and separate patterns
 
-Select Text in the fixture and open a file. Repeat in Save. Check that both
+Backends: all.
+
+Steps: Select Text in the fixture and open a file. Repeat in Save. Check that both
 `notes.txt` and `README.md` are available and `unrelated.bin` is excluded or
 disabled. Repeat with Images, which supplies separate `*.png` and `*.jpg`
 entries. Enter the nested directory and return; repeat after cancelling/reopening.
@@ -31,7 +35,9 @@ native matcher; the portable wildcard matcher is ASCII case-insensitive.
 
 ### UAT-FILE-003 — Groups and all files
 
-Choose Text and images. On Windows, GTK/elementary and Mac, switch the native
+Backends: all.
+
+Steps: Choose Text and images. On Windows, GTK/elementary and Mac, switch the native
 file-type choice between Text and Images. On backends with one native mask,
 both groups are combined. For GEM and Motif, edit the native mask to
 `*.txt;*.md` and apply it. Then select All files in the fixture and reopen.
@@ -43,17 +49,22 @@ all groups; adding an all-files group there intentionally permits all files.
 
 ### UAT-FILE-004 — Open and multiple selection
 
-Open an existing permitted file and inspect the returned path. Enable multiple
+Backends: all.
+
+Steps: Open an existing permitted file and inspect the returned path. Enable multiple
 selection and choose two files where supported. Repeat from a path containing
 spaces and non-ASCII text. Reopen and cancel.
 
 Expected: returned paths identify the chosen files, preserving filename text.
-Windows, GTK/elementary, Mac and Haiku support multiple files; classic
-single-selection backends may return one. Cancellation clears the prior result.
+Windows, GTK/elementary, Mac, Haiku, SDL2 and Motif return every selected
+file; Athena, OPEN LOOK, Window Maker and GEM return one. Cancellation clears
+the prior result.
 
 ### UAT-FILE-005 — Save names and overwrite protection
 
-Save as a new name with an explicit extension, then as an extensionless name.
+Backends: all.
+
+Steps: Save as a new name with an explicit extension, then as an extensionless name.
 The fixture's default extension is `txt`. Prepare `existing.txt`; save as
 `existing` and decline replacement, then repeat and accept it. Repeat using
 `existing.txt` explicitly. Try a destination folder that does not exist.
@@ -65,7 +76,9 @@ safeguards. Invalid destinations are rejected. The fixture itself writes nothing
 
 ### UAT-FILE-006 — Folder selection and owner lifecycle
 
-Select the fixture folder and a nested folder. Try selecting a file, creating
+Backends: all.
+
+Steps: Select the fixture folder and a nested folder. Try selecting a file, creating
 a test folder where offered, and cancelling after navigation. Repeat after
 changing the fixture's file filter. Close/reopen the owner between runs.
 

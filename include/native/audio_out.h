@@ -22,7 +22,9 @@ namespace native
         audio_out(unsigned rate, unsigned channels, std::size_t capacity_frames);
         // Stop output and release the device after the producer has stopped.
         ~audio_out();
+        // An output owns its device and cannot be copied.
         audio_out(const audio_out &) = delete;
+        // An output cannot be copy-assigned.
         audio_out &operator=(const audio_out &) = delete;
         // Open default output; false means unavailable. Idempotent.
         bool open();

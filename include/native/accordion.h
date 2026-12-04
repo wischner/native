@@ -39,6 +39,7 @@ namespace native
 
     namespace detail
     {
+        // Paint an accordion with the shared library renderer.
         void draw_accordion(accordion &control, gpx &graphics);
     }
 

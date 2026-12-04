@@ -61,8 +61,9 @@ failing native control test. Other historical failures require their own reruns.
 
 [UAT](../uat/README.md) is a separate manual acceptance phase. Table/header
 retests and file-dialog visual checks remain pending where recorded; compiling
-or invoking a native callback does not close them. Use `vision --uat-tables`
-and `vision --uat-files <directory>` for the maintained scenarios.
+or invoking a native callback does not close them. The catalogue covers the
+whole public library on every backend; each scenario names its Vision entry
+point, including `vision --uat-workbench` for features without another window.
 
 ## Chapters
 

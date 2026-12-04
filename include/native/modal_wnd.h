@@ -57,16 +57,17 @@ namespace native
         // Return the current or most recent dialog result.
         dialog_result get_result() const;
 
-        // Show the dialog and begin its owner-modal session.
     protected:
         // Deliver completion only after the complete window teardown transaction.
         void on_destroy_completed() override;
+
+        // Show the dialog and begin its owner-modal session.
         void show_native() override;
 
     public:
 
-        // Destroy the dialog and cancel an unfinished modal session.
     protected:
+        // Destroy the dialog and cancel an unfinished modal session.
         void destroy_native() override;
 
     public:

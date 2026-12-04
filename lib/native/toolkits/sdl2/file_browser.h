@@ -91,6 +91,10 @@ namespace linux::sdl2
         std::filesystem::path _pending_overwrite;
         bool _show_hidden = false;
         bool _editing_location = false;
+        // Open and folder sessions may return several selected rows.
+        bool _multiple = false;
+        // Name-field text that stands for a multiple-row selection.
+        std::string _multiple_summary;
 
         std::vector<native::wnd *> controls();
         void build_places();
@@ -113,6 +117,11 @@ namespace linux::sdl2
         std::filesystem::path entered_file() const;
         bool activate_location();
         std::filesystem::path selected_path() const;
+        // Return selected rows usable as results: files, or folders in
+        // folder mode, in row order.
+        std::vector<std::filesystem::path> selected_results() const;
+        // Accept every selected result after validating each one.
+        bool accept_selection(std::vector<std::filesystem::path> selection);
         bool accept();
         bool accept_path(std::filesystem::path path);
         bool cancel();

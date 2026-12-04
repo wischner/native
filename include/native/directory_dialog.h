@@ -26,8 +26,8 @@ namespace native
         // Configure optional multiple-folder selection.
         directory_dialog &set_allow_multiple(bool allow_multiple);
 
-        // Present the platform's standard directory chooser.
     protected:
+        // Present the platform's standard directory chooser.
         void show_native() override;
 
     private:

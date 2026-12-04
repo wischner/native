@@ -53,6 +53,14 @@ namespace
     void expect(bool value, const char *message) {
         if (!value) throw std::runtime_error(message);
     }
+#if defined(__APPLE__)
+    // AppKit text fields may own private subviews; find the hosted editor.
+    NSDatePicker *hosted_date_picker(NSView *field) {
+        for (NSView *view in [field subviews])
+            if ([view isKindOfClass:[NSDatePicker class]]) return (NSDatePicker *)view;
+        return nil;
+    }
+#endif
 #ifdef _WIN32
     void expect_padding(HWND field) {
         wchar_t text[128]{};
@@ -173,7 +181,7 @@ namespace
 #elif defined(__APPLE__)
         auto *view = mac::panel_bindings.object_from_handle(&owner)->view;
         auto *field = [[view subviews] firstObject];
-        auto *picker = static_cast<NSDatePicker *>([[field subviews] firstObject]);
+        auto *picker = hosted_date_picker(field);
         expect([picker isKindOfClass:[NSDatePicker class]], "AppKit date picker exists");
         auto *parts = [[[NSDateComponents alloc] init] autorelease];
         [parts setYear:value.year]; [parts setMonth:value.month]; [parts setDay:value.day];
@@ -242,7 +250,7 @@ namespace
 #elif defined(__APPLE__)
         auto *view = mac::panel_bindings.object_from_handle(&owner)->view;
         auto *field = [[view subviews] firstObject];
-        auto *picker = static_cast<NSDatePicker *>([[field subviews] firstObject]);
+        auto *picker = hosted_date_picker(field);
         expect([picker isKindOfClass:[NSDatePicker class]], "AppKit time picker exists");
         auto *parts = [[[NSDateComponents alloc] init] autorelease];
         [parts setYear:2000]; [parts setMonth:1]; [parts setDay:1];
@@ -518,7 +526,7 @@ namespace
                     isGroupItem:[outline itemAtRow:0]], "native section rows, including repeated section names");
                 auto *date_host = mac::panel_bindings.object_from_handle(&dates)->view;
                 auto *field = (NSTextField *)[[date_host subviews] firstObject];
-                auto *picker = (NSDatePicker *)[[field subviews] firstObject];
+                auto *picker = hosted_date_picker(field);
                 expect([[date_host subviews] count] == 1 &&
                     [field isKindOfClass:[NSTextField class]] && [field isBezeled] &&
                     ![picker isBezeled] && [field frame].size.width < 220,
@@ -594,7 +602,7 @@ namespace
 #ifdef __APPLE__
                 auto *time_host = mac::panel_bindings.object_from_handle(&times)->view;
                 auto *time_field = (NSTextField *)[[time_host subviews] firstObject];
-                auto *time_picker = (NSDatePicker *)[[time_field subviews] firstObject];
+                auto *time_picker = hosted_date_picker(time_field);
                 const NSRect time_editor = [time_picker alignmentRectForFrame:[time_picker frame]];
                 expect([[time_host subviews] count] == 1 &&
                     [time_field isKindOfClass:[NSTextField class]] &&

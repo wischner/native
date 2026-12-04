@@ -355,9 +355,12 @@ file rows inactive for reference while the destination name is typed. Directory 
 filename filters. Use [File dialog UAT](../../uat/FILE-DIALOGS.md) to verify
 these behaviors through `vision --uat-files <directory>`.
 
-The open chooser can request multiple selection. SDL2's focused browser and
-the Athena, OpenMotif, XView, WINGs, and GEM selectors return one path because that is
-what their current chooser provides.
+The open chooser can request multiple selection. SDL2's browser accepts
+Ctrl/Shift row selection and also returns several folders from a multiple
+directory request. OpenMotif switches the FileSelectionBox list to extended
+selection and returns every selected file. The Athena, XView, WINGs, and GEM
+selectors return one path because their standard selectors are
+single-selection widgets.
 The save chooser can suggest a name, append a default extension, and request
 overwrite confirmation. Platforms that always protect existing files retain
 their native safeguard. If the adapter adds a suffix after native selection,

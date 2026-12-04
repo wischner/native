@@ -27,7 +27,10 @@ namespace native
         // Disconnect the current callback and take another handle.
         connection &operator=(connection &&source) noexcept;
 
+        // A scoped connection has one owner and cannot be copied.
         connection(const connection &) = delete;
+
+        // A scoped connection cannot be copy-assigned.
         connection &operator=(const connection &) = delete;
 
         // Disconnect the callback when this handle still owns it.

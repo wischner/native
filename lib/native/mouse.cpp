@@ -179,6 +179,13 @@ namespace native::detail
         pointer_hover(target, local);
     }
 }
+namespace native::detail
+{
+    bool pointer_buttons_held(const wnd &owner) {
+        const auto *state = peer_state<mouse_state>(owner);
+        return state && state->buttons != mouse_buttons::none;
+    }
+}
 namespace native
 {
     mouse_capture::mouse_capture() = default;

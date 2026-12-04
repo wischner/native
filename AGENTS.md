@@ -140,7 +140,8 @@ path. CMake probes `std::jthread`/`std::stop_token` and enables libc++
 - `docker-wayland` and `docker-elementary` depend on `docker-wayland-sdk`, which
   builds `native-wayland-sdk:24.04` from `scripts/linux/wayland/Dockerfile`.
   The image pins elementary OS 8's stylesheet, installs
-  `gsettings-desktop-schemas` for GraniteTimePicker, and uses GTK 4.14 API limits.
+  `gsettings-desktop-schemas` for GraniteTimePicker and `librsvg2-common` for
+  SVG icon-theme artwork, and uses GTK 4.14 API limits.
 - Keep separate `build/linux-wayland/` and `build/linux-elementary/` trees.
   F5 forwards the compositor's Wayland socket through
   `scripts/linux/wayland/debug-pipe.sh`; unattended tests use the headless Weston
@@ -398,6 +399,10 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 
 - `vision --uat-files <directory>` opens the file-dialog acceptance fixture;
   it reports selected paths without opening or writing file contents.
+- `vision --uat-workbench` presents public features no other Vision window
+  covers (password entry, tab strip, standard icons, image filters,
+  persistent configuration, screens, drag capture, icon text). Every public
+  feature must stay reachable from a Vision entry point named by a UAT scenario.
 
 - `vision` is the UI application built by the repository.
 - `vision --new-features` is the recent-feature acceptance window;
@@ -439,7 +444,22 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 
 | Document | Contents |
 | --- | --- |
-| [UAT phase](docs/uat/README.md) | Final testing phase, stable scenario IDs, desktop evidence and result retention. |
+| [UAT phase](docs/uat/README.md) | Final testing phase, backend registry, scenario catalogue, desktop evidence and result retention. |
+| [Application and windows](docs/uat/APPLICATION.md) | Startup, menus/accelerators, modeless/modal windows, geometry, icons, close/shutdown, screens and scaling. |
+| [Basic controls](docs/uat/CONTROLS.md) | Buttons, checks, radios, lists, validation, password entry, tab traversal and derived controls. |
+| [Layout managers](docs/uat/LAYOUT.md) | Grid tracks, nested grids and absolute/grid switching. |
+| [Graphics](docs/uat/GRAPHICS.md) | Painting, theme samples, PNG/JPEG I/O, fonts, standard icons, resize/dither and monochrome composition. |
+| [Clipboard](docs/uat/CLIPBOARD.md) | Text and image exchange inside Vision and with other applications. |
+| [Collections](docs/uat/COLLECTIONS.md) | Accordion, icon view and tree view interaction and scrolling. |
+| [Source editing](docs/uat/CODE-EDIT.md) | Styles, markers, editing, completion and large documents. |
+| [Split views and tabs](docs/uat/SPLIT-TABS.md) | Splitter limits, four-edge tab views and non-client tab strips. |
+| [Input and chrome](docs/uat/INPUT-CHROME.md) | Combos, list boxes, folder/message dialogs, rulers, status bars and hosted toolbar controls. |
+| [Settings and pickers](docs/uat/SETTINGS-PICKERS.md) | Settings navigation and date/time picker rules. |
+| [Properties and toolbars](docs/uat/PROPERTIES-TOOLBARS.md) | Property kinds, custom drop-downs, edge toolbars and icon sizes. |
+| [Canvases and pointer](docs/uat/SURFACES.md) | Text composition, click counts, drag/relative capture, hover hiding and scrolling. |
+| [Background services](docs/uat/SERVICES.md) | Physical keys, workers, PCM tone, child processes and shutdown. |
+| [Image shaders](docs/uat/SHADERS.md) | Portable effects, animation, GLSL terminal and explicit unavailability. |
+| [Persistence](docs/uat/PERSISTENCE.md) | Persistent configuration, concurrent writers and resource profile selection. |
 | [Files and folders](docs/uat/FILE-DIALOGS.md) | Six scenarios for compound masks, groups, open/save/folder selection, overwrite and native presentation. |
 | [File-dialog audit](docs/uat/runs/2026-11-28-file-dialogs.md) | Per-backend implementation, fixes, build/runtime evidence and manual limits. |
 | [Tables](docs/uat/TABLES.md) | Eight scenarios for both Vision tables: headers, sorting, resizing, groups, scrolling, reordering, stable IDs and close/reopen. |

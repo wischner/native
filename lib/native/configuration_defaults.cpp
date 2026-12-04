@@ -9,6 +9,7 @@
 #include <array>
 #include <charconv>
 #include <fstream>
+#include <locale>
 #include <map>
 #include <sstream>
 #include <stdexcept>
@@ -61,6 +62,25 @@ namespace
         return result;
     }
 
+    // Parse a complete decimal floating value independent of the user's
+    // locale. Apple libc++ and older cross toolchains lack floating
+    // charconv, so those fall back to a classic-locale stream; the template
+    // keeps the unavailable overload out of their instantiation.
+    template<typename number>
+    bool parse_floating(std::string_view text, number &value) {
+        if constexpr (requires { std::from_chars(text.data(), text.data() + text.size(),
+                                                 value, std::chars_format::general); }) {
+            const auto parsed = std::from_chars(text.data(), text.data() + text.size(),
+                value, std::chars_format::general);
+            return parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size();
+        } else {
+            std::istringstream stream{std::string(text)};
+            stream.imbue(std::locale::classic());
+            stream >> std::noskipws >> value;
+            return !stream.fail() && stream.eof();
+        }
+    }
+
     configuration_value parse_value(std::string_view text) {
         if (text.empty()) malformed();
         if (text.front() == '"') return unquote(text);
@@ -68,9 +88,7 @@ namespace
         if (text == "false") return false;
         if (text.find_first_of(".eE") != std::string_view::npos) {
             double result = 0;
-            const auto parsed = std::from_chars(text.data(), text.data() + text.size(),
-                result, std::chars_format::general);
-            if (parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size()) malformed();
+            if (!parse_floating(text, result)) malformed();
             return result;
         }
         std::int64_t result = 0;

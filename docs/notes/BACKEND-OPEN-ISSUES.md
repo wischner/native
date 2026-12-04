@@ -1,6 +1,6 @@
 # Backend open issues
 
-Reviewed against the maintained code and recorded results on 2026-11-28.
+Reviewed against the maintained code and recorded results on 2026-12-03.
 This register tracks unresolved diagnostics, capability limits and acceptance
 gaps. It does not treat an old failure as fixed without later evidence, or an
 old successful suite as certification of the current revision. Dated runs
@@ -15,12 +15,11 @@ belong in the [feature matrix](../manuals/book-of-native/FEATURE-MATRIX.md),
 | File dialogs | Compound-filter fixes build on all targets. Physical chooser input, theme/scaling, multiple-selection and overwrite choices remain unqualified where the audit says NOT RUN. | [File-dialog audit](../uat/runs/2026-11-28-file-dialogs.md) |
 | Motif/CDE | Native file-dialog assertions pass, but exit reports an unsuppressed 104-byte Xt color-selection allocation. The native-only baseline does not reproduce it, so it is not a proven SDK exception. | [File-dialog audit](../uat/runs/2026-11-28-file-dialogs.md) |
 | Motif/CDE controls | Broader native/classic control runs have reported IconGadget/tree graphics-context retention after functional checks pass; bare Xvfb and CDE have different outcomes. | [Table implementation checks](../uat/runs/2026-11-28-implementation.md) and dated matrix runs |
-| Tab geometry | Clearing the explicit tab-height override has failed on SDL2, X11, Motif and OPEN LOOK in recorded broader API runs. Focused filter/header tests do not resolve that assertion. | [SDL reproduction](#sdl-tab-height-reset-regression-2026-11-17), [icon audit](../manuals/book-of-native/FEATURE-MATRIX.md#top-level-window-icons-2026-11-25), [file audit](../uat/runs/2026-11-28-file-dialogs.md) |
 | OPEN LOOK shutdown | Older split/menu/owned-teardown runs report XView allocations. Native scrollbar-click then teardown needs its own physical retest; synthesized scrollbar requests do not qualify it. | [SDK run](#open-look-sdk-140-validation-2026-11-24) and table UAT |
 | Window Maker shutdown | Broader repaint/classic fixtures have reported Fontconfig/Pango retention. The current focused native file-dialog suite passes with the existing narrow exceptions; that does not requalify every historical allocation path. | [Field review](../manuals/book-of-native/FEATURE-MATRIX.md#open-look-wings-and-cde-field-follow-up-2026-10-23) and file audit |
-| AppKit | Focused table/header and file-panel checks pass. The broader table-work run stopped at a date-picker presentation assertion; the full gallery walkthrough remains incomplete. | [Implementation checks](../uat/runs/2026-11-28-implementation.md), [Mac runtime](MACOS-REMOTE-RUNTIME.md) |
+| AppKit | The complete remote CTest suite passes, including the date/time picker presentation checks. The full gallery walkthrough remains a manual UAT task. | [Parity audit](../manuals/book-of-native/FEATURE-MATRIX.md#whole-library-uat-catalogue-and-parity-audit-2026-12-03), [Mac runtime](MACOS-REMOTE-RUNTIME.md) |
 | Windows debugging | Running-target Pause/Stop can hang waiting for GDBserver's remote interrupt. Closing Vision ends the session normally. | [Windows runtime](WINDOWS-VM-RUNTIME.md) |
-| elementary desktop | Recorded GTK/compositor startup timeouts passed focused reruns after recovery; headless Weston is not Pantheon acceptance. Physical input, accessibility, cross-application clipboard and file-portal behavior need destination checks. | [elementary runtime](ELEMENTARY-VM-RUNTIME.md) |
+| elementary desktop | Recorded GTK/compositor startup and resize timeouts passed focused reruns after recovery; headless Weston is not Pantheon acceptance. Physical input, accessibility, cross-application clipboard and file-portal behavior need destination checks. | [elementary runtime](ELEMENTARY-VM-RUNTIME.md) |
 | Amiga | C++ threading and filesystem qualification fail; no UI backend exists. | [A00](../ADJUST.md#a00--amiga-runtime-qualification-remains-blocked) |
 
 Do not broaden sanitizer suppressions to close these entries. The independently
@@ -32,12 +31,21 @@ A functional pass and a clean sanitizer exit are separate results.
 
 - **File selection:** all maintained backends implement open, save and folder
   dialogs. Windows, GTK/elementary and Mac offer named file-type choices;
-  one-mask selectors combine groups. Athena, SDL2, Motif, OPEN LOOK, WINGs and
-  GEM return one path even when multiple selection is requested. See
+  one-mask selectors combine groups. Windows, GTK/elementary, Mac, Haiku,
+  SDL2 and Motif return every selected file. Athena, OPEN LOOK, WINGs and GEM
+  return one path even when multiple selection is requested, because their
+  standard selectors are single-selection widgets. See
   [the dialog contract](../manuals/programming-native/09-OWNED-WINDOWS-AND-DIALOGS.md).
+- **Standard command icons:** GEM supplies Ted's eight command masks; GTK
+  Wayland/elementary, macOS and Windows supply all twelve commands from their
+  icon theme, SF Symbols or WinUI glyph font. X11, SDL2, Motif, OPEN LOOK,
+  Window Maker and Haiku have no desktop catalog and return null, so
+  applications provide fallbacks.
 - **Pointer input:** SDL2 offers relative capture; X11-family backends and
-  Windows offer drag capture. GTK Wayland, macOS, Haiku and GEM reject explicit
-  capture. Private control gestures are independent of this capability. No
+  Windows offer drag capture at any time. GTK Wayland/elementary, macOS and
+  Haiku grant drag capture only while a button is held, using their native
+  press grabs. GEM rejects explicit capture because AES exposes no
+  application pointer lease. Private control gestures are independent of this capability. No
   backend promises raw/unaccelerated motion. Physical hiding/restoration and
   capture acceptance are separate from callback tests.
 - **Wayland:** top-level placement is compositor-owned and monitor geometry
@@ -62,14 +70,6 @@ A functional pass and a clean sanitizer exit are separate results.
   and synthesized input does not prove device/focus behavior. Use the
   [services acceptance window](../manuals/programming-native/19-BACKGROUND-WORK-AND-SERVICES.md)
   on each destination.
-
-## SDL tab-height reset regression (2026-11-17)
-
-`native_window_api_tests` reports “clearing the override restores themed tab
-geometry” with `SDL_VIDEODRIVER=dummy`. Unchanged production sources at
-`b492325` reproduce it; only the isolated build-output guard was adjusted.
-This predates the image-filter/BGRA work. The focused file-dialog API test
-passes but does not exercise or close that geometry failure.
 
 ## OPEN LOOK SDK 1.4.0 validation (2026-11-24)
 
@@ -96,6 +96,16 @@ windows retain their VDI path. These handles and locks are not public Native
 API. See [GEM composition](../manuals/book-of-native/PATTERNS-PAINTING.md#gem-colour-composition).
 
 ## Resolved issues retained for linked evidence
+
+### SDL tab-height reset regression (2026-11-17)
+
+Resolved 2026-12-03. `native_window_api_tests` reported “clearing the
+override restores themed tab geometry” on SDL2, X11, Motif and OPEN LOOK.
+Clearing the override before creation restored a stale constructor height,
+and the backend layout hook did not record the themed height. `tab_view` now
+keeps the themed height separately from the override; the full SDL2, X11,
+Motif and OPEN LOOK suites pass. See the
+[parity audit](../manuals/book-of-native/FEATURE-MATRIX.md#whole-library-uat-catalogue-and-parity-audit-2026-12-03).
 
 ### OPEN LOOK text-field resize (2026-11-17)
 

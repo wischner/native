@@ -460,7 +460,9 @@ should use this mode instead of duplicating its tab painter.
 Set `tool_item::control_fill_width = true` to let a hosted control occupy its
 whole slot width. The default is false, preserving theme control insets.
 This removes horizontal gaps between consecutive hosted fields while retaining
-their vertical sizing and centering. Combine it with the control's
+their vertical sizing and centering. The toolbar creates each hosted control
+before placing it and centers the height the control actually keeps, so a
+toolkit minimum such as GTK's entry height stays centered in the slot. Combine it with the control's
 `set_border_sides(border_sides::right)` for one dividing line between adjacent
 combo boxes; the toolbar continues to supply its own horizontal rules.
 

@@ -25,6 +25,8 @@ namespace native
     namespace detail
     {
         class control_render_access;
+
+        // Paint an icon grid with the shared library renderer.
         void draw_icon_view(icon_view &control, gpx &graphics);
     }
 

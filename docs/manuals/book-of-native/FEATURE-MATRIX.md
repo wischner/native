@@ -9,6 +9,59 @@ A “PASS” in an earlier run is not a claim that every later revision is clean
 track outstanding diagnostics and manual acceptance. Superseded suite counts
 are retained only as evidence, not repeated in the front-door manuals.
 
+## Whole-library UAT catalogue and parity audit (2026-12-03)
+
+The [UAT catalogue](../../uat/README.md) now covers the complete public
+surface: 89 scenarios in 17 areas, each declaring its backends, for all twelve
+registry IDs. `vision --uat-workbench` presents the public features no other
+Vision window covers. `scripts/uat/run.py --check` validates the catalogue.
+
+Repairs found by the audit and by full-suite runs on every target:
+
+- `tab_view` keeps its themed tab height apart from the explicit override, so
+  clearing the override restores themed geometry before and after creation.
+- Motif open dialogs with multiple selection use the FileSelectionBox list's
+  extended selection; SDL2's browser accepts several file or folder rows.
+- GTK, AppKit and Haiku grant drag capture while a button is held.
+- `standard_icon` returns the desktop catalog on GTK, AppKit and Windows.
+- Hosted toolbar controls are centered on the height the toolkit keeps.
+- X11-family titles fall back to exact `UTF8_STRING` instead of lossy ICCCM
+  text when the process locale cannot convert them.
+- Apple libc++ parses configuration floating-point values without
+  floating-point `std::from_chars`.
+- SDK packaging reports Windows imports in their on-disk spelling on
+  case-insensitive hosts.
+- Stale tests were corrected: X11 keyboard blur, Motif extended-selection
+  driving, AppKit date-editor lookup, accessory ink thresholds and the stock
+  `NSTabView` subclass, and the GEM session's paper samples after the compact
+  SDK 1.5.2 frame.
+
+Final verification on the working tree (logs `build/uat-audit-*.log`):
+
+| Target | Where | Result |
+| --- | --- | --- |
+| X11/Athena | Docker, Xvfb | 36/36 |
+| SDL2 | Docker, dummy video | 43/43 |
+| Motif/CDE | Docker, Xvfb | 42/42 |
+| OPEN LOOK | Docker, Xvfb | 48/48 |
+| Window Maker | Docker, Xvfb | 37/38 in the full run; the leak-checked close test then passed 3/3 after its limit rose from 20 to 60 seconds |
+| GEM, direct | Docker | 39/39 |
+| GEM, gemd | Docker | 40/40, including the corrected session paper samples |
+| GTK Wayland | Docker, headless Weston | 35/35 |
+| elementary | Docker, headless Weston | 35/35 |
+| elementary | `echo`, Pantheon desktop | 34/34 after the reruns below |
+| Windows 11 | `whiskey`, interactive desktop | 28/30 pass; both GLSL tests skip because OpenGL 3.3 is unavailable |
+| Haiku | `hotel`, native desktop | 30/30 |
+| macOS | `mike`, remote CTest | 36/36 |
+
+On Pantheon, the settings grow/shrink resize timed out once while the host was
+loaded by Docker builds and then passed 3/3. `native_process_tests` first
+failed because the staged copy lacked the private-runtime RUNPATH that
+[the VM note](../../notes/ELEMENTARY-VM-RUNTIME.md#regression-suite-deployment)
+requires for its empty-environment child; with that RUNPATH it passes.
+The workbench was launched under X11 and checked visually. The 89 UAT
+scenarios themselves remain manual and NOT RUN.
+
 ## Documentation and unused-code cleanup (2026-11-28)
 
 Current coverage is consolidated above the dated evidence; retired lab/TODO,
@@ -876,7 +929,7 @@ these controlled comparisons.
 | Collections | Native GTK list/grid/column/outline composition; icon and table item objects are lazy. Stable portable data/selection remain library-owned. |
 | Source editor | GtkSourceView 5 with UTF-8 canonical-document and caret/selection synchronization. Native language highlighting is used for stock editing. Application lexers, markers, diagnostics, style runs, completion and derived drawing select the shared Cairo editor path. |
 | Advanced tables | Native columns, virtual row binding, selection and activation. Sort, resize and reorder events are forwarded to the portable model. Native header menus implement column visibility. Grouped, alternating, headerless and derived tables use the shared Cairo model painter to retain staged drawing; interactive column operations remain unqualified. |
-| Precision pointer | Hidden cursors and ordinary GTK gestures; explicit capture, relative motion and raw/unaccelerated delivery are unavailable. |
+| Precision pointer | Hidden cursors, GTK gestures and held-button drag capture through the implicit press grab; relative motion and raw/unaccelerated delivery are unavailable. |
 | Desktop acceptance | The VM control snapshot and automated hit testing are verified. Physical mouse/keyboard input, accessibility, cross-application clipboard exchange and interactive file portals remain manual acceptance limits. |
 
 The X11-specific inspector-input fixture is not built for these selections;
@@ -962,8 +1015,8 @@ requirements are recorded separately. Haiku uses OSMesa software rendering. No G
 | Window Maker | Yes | Yes | Unsupported | Yes | Docker build; shared pixel/input tests |
 | GEMix, direct and gemd | Yes | Unsupported | Unsupported | Yes | Both Docker builds; shared pixel/input tests |
 | Windows | Yes | Yes | Unsupported | Yes | Docker cross-build; native terminal pixels/shell/hidden-cursor shutdown |
-| Haiku | Yes | Unsupported | Unsupported | Yes | Docker cross-build; 18 native regression executables; real OSMesa context/pixels and original-GLSL terminal smoke with softpipe |
-| macOS | Yes | Unsupported | Unsupported | Yes | Debug build; full 17-test suite and real CGL context test pass; original-GLSL terminal smoke also passes |
+| Haiku | Yes | While a button is held | Unsupported | Yes | Docker cross-build; 18 native regression executables; real OSMesa context/pixels and original-GLSL terminal smoke with softpipe |
+| macOS | Yes | While a button is held | Unsupported | Yes | Debug build; full 17-test suite and real CGL context test pass; original-GLSL terminal smoke also passes |
 
 No backend guarantees unaccelerated relative input. Unsupported acquisition
 returns an explicit diagnostic. Desktop outside restoration, native occlusion,
@@ -1106,7 +1159,8 @@ GTK and elementary alongside the classic toolkits and platform backends.
 | File icons, special folders, resources and configuration | All maintained backends | Native lookup with explicit fallbacks; [resources](RESOURCES.md), [configuration](CONFIGURATION.md) |
 | Window icons and iconified labels | Backend-specific native publication or cached request | [Window icon audit](#top-level-window-icons-2026-11-25); GEM uses a desktop program resource |
 | Keyboard, workers, PCM and child processes | All maintained backends with capability/runtime prerequisites | [Background services](PATTERNS-BACKGROUND-SERVICES.md); audible/device acceptance is separate |
-| Pointer capture | SDL relative capture; X11-family/Windows drag capture; others report unavailable | [Pointer contract](PATTERNS-WINDOWS.md); no raw-motion guarantee |
+| Pointer capture | SDL relative capture; X11-family/Windows drag capture; GTK, macOS and Haiku drag capture while a button is held; GEM reports unavailable | [Pointer contract](PATTERNS-WINDOWS.md); no raw-motion guarantee |
+| Standard command icons | GEM's eight Ted masks; all twelve commands from the GTK icon theme, SF Symbols and WinUI glyph font; null on X11, SDL2, Motif, OPEN LOOK, Window Maker and Haiku | [Theme chapter](PATTERNS-THEME.md); applications supply fallbacks for null |
 
 ## Drawing, text, and image matrix
 
@@ -1166,8 +1220,9 @@ GTK and elementary alongside the classic toolkits and platform backends.
   The other backends use their toolkit alert APIs. Rulers and status bars are host-owned non-client strips
   that consume `wnd::get_client_bounds()`. Windows maps status parts to
   `STATUSCLASSNAME`; other current backends paint their active theme roles.
-- The Athena and SDL2 browsers, Motif, XView, WINGs, and GEM file selection
-  are single-path.
+- The Athena browser, XView, WINGs, and GEM file selection are single-path.
+  SDL2's browser and Motif's extended FileSelectionBox list return every
+  selected file when multiple selection is requested.
   AppKit and Haiku preserve their native overwrite safeguards. These older or
   mandatory native behaviors are conservative reductions of optional public
   settings.

@@ -2090,6 +2090,40 @@ namespace
         expect(fallback.is_landscape(), "a square screen is landscape");
     }
 
+    // Verify standard command artwork follows the backend's catalog:
+    // GEM's eight Ted masks, a complete desktop catalog, or none.
+    void test_standard_icons() {
+        using native::standard_icon_id;
+        const standard_icon_id all[] = {
+            standard_icon_id::file_new, standard_icon_id::file_open,
+            standard_icon_id::file_save, standard_icon_id::file_save_as,
+            standard_icon_id::file_close, standard_icon_id::cut,
+            standard_icon_id::copy, standard_icon_id::paste,
+            standard_icon_id::undo, standard_icon_id::redo,
+            standard_icon_id::print, standard_icon_id::find};
+        for (const auto id : all) {
+            const auto icon = native::standard_icon(id);
+            bool visible = false;
+            if (icon)
+                for (int i = 0; i < icon->w() * icon->h(); ++i)
+                    visible = visible || icon->pixels()[i].a != 0;
+#if NATIVE_TEST_ICON_CATALOG == 2
+            const bool expected = id != standard_icon_id::file_close &&
+                id != standard_icon_id::redo &&
+                id != standard_icon_id::print && id != standard_icon_id::find;
+            expect(bool(icon) == expected && (!icon || visible),
+                   "GEM supplies exactly its eight Ted command masks");
+#elif NATIVE_TEST_ICON_CATALOG == 1
+            expect(icon && icon->w() == 24 && icon->h() == 24 && visible,
+                   "the desktop catalog supplies 24-pixel command artwork");
+            expect(native::standard_icon(id) != nullptr,
+                   "standard command artwork remains available");
+#else
+            expect(!icon, "backends without a catalog leave artwork to the application");
+#endif
+        }
+    }
+
     // Verify the selected backend supplies a usable portable-target
     // theme.
     void test_theme_factory() {
@@ -3441,6 +3475,7 @@ int main(int argc, char **argv) {
     test_code_edit_properties();
     test_screen_snapshot();
     test_theme_factory();
+    test_standard_icons();
     test_advanced_graphics();
     test_portable_fonts();
     test_image_io();

@@ -341,7 +341,9 @@ file API and creates `native_sdk_probe` and `native_sdk_package`.
 preserves link order, and copies the public header tree, `libnative.a`, direct
 link dependencies and recursively discovered ELF/PE runtime libraries. The
 ELF scan follows each library's RPATH/RUNPATH, including `$ORIGIN`, to find
-private dependencies such as PulseAudio's common library. The
+private dependencies such as PulseAudio's common library. PE imports are
+matched case-insensitively and packaged under the library's own spelling,
+also on case-insensitive build hosts. The
 GNU probe links the whole Native archive; Apple uses `-force_load`. Cross
 targets use their own objdump; no target executable runs on the build host.
 Missing dependencies or conflicting flattened library names fail packaging.
@@ -847,9 +849,11 @@ Both targets first build `docker-wayland-sdk` from
 `scripts/linux/wayland/Dockerfile`, tagged `native-wayland-sdk:24.04`.
 `DOCKER_IMAGE_WAYLAND` overrides that local image name. The pinned Ubuntu 24.04
 base supplies GCC, GTK 4.14.x, Granite 7.4, GtkSourceView 5.12, GLib/GIO,
-Pango/HarfBuzz, Cairo, Fontconfig, xkbcommon, PNG/JPEG, EGL/Mesa and
-`gsettings-desktop-schemas`. GraniteTimePicker reads the installed
-`org.gnome.desktop.interface` schema, including under headless Weston. The SDK
+Pango/HarfBuzz, Cairo, Fontconfig, xkbcommon, PNG/JPEG, EGL/Mesa,
+`gsettings-desktop-schemas` and `librsvg2-common`. GraniteTimePicker reads the
+installed `org.gnome.desktop.interface` schema, including under headless
+Weston. The gdk-pixbuf SVG loader lets GTK render the SVG icon themes behind
+`standard_icon`, as desktop installations do. The SDK
 installs elementary's icon theme and stylesheet 8.0.0, pinned to commit
 `9c713d0f4c35f80a783e5fa6845a39d977c7140c`; upstream source and GPL notices
 remain in `/opt/elementary-stylesheet`. GTK API availability is capped at 4.14.
@@ -880,9 +884,10 @@ visual/accessibility or portal-dialog acceptance pass. The focused
 validated edits, source synchronization, lazy million-row tables and recreation.
 
 Wayland intentionally leaves top-level placement to the compositor. Monitor
-work areas use the advertised monitor geometry; no global pointer position,
-explicit pointer capture or relative-motion protocol is claimed by this adapter.
-Native GTK implicit pointer gestures and cursor shapes remain available.
+work areas use the advertised monitor geometry; no global pointer position or
+relative-motion protocol is claimed by this adapter. Drag capture is granted
+only while a button is held and relies on the implicit press grab that GTK and
+the compositor keep until release. Native cursor shapes remain available.
 
 ### elementary OS VM debugging
 
@@ -1025,7 +1030,13 @@ revision-stamped NOT RUN checklist under `build/uat/`.
 `python3 scripts/docs/check.py` includes UAT scenario ID validation.
 
 [File-dialog UAT](../../uat/FILE-DIALOGS.md) uses `vision --uat-files <directory>`
-and complements the original table scenarios. Automated results are retained
+and complements the original table scenarios. The full catalogue covers every
+Architecture section through Vision's existing windows plus
+`vision --uat-workbench`, which presents public features with no other window.
+Each scenario declares its applicable backends in a `Backends:` line; the
+registry of backend IDs, desktops and launch profiles is in the
+[UAT README](../../uat/README.md). `run.py --list` reports per-backend counts
+and `--area` restricts a checklist. Automated results are retained
 in the [file-dialog audit](../../uat/runs/2026-11-28-file-dialogs.md).
 
 ### Repository housekeeping

@@ -972,6 +972,9 @@ GraniteTimePicker requires the `org.gnome.desktop.interface` GSettings
 schema from `gsettings-desktop-schemas`. Both the shared Wayland Docker SDK
 and an elementary desktop supply it. A minimal private runtime must preserve
 this installed schema; merely copying the Granite shared object is insufficient.
+GTK renders SVG icon themes, including `standard_icon` command artwork, through
+the gdk-pixbuf SVG loader from `librsvg2-common`. Desktops install it; the SDK
+image includes it for tests.
 
 ## Destination checks for emulator-style applications
 

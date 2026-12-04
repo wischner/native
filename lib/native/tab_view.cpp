@@ -317,7 +317,12 @@ namespace native
         if (_tab_height_override == height)
             return *this;
         _tab_height_override = height;
-        synchronize_theme_metrics();
+        // An uncreated view has no resolved theme yet: restore the band it
+        // had before the override instead of inventing a fallback metric.
+        if (get_created())
+            synchronize_theme_metrics();
+        else
+            _tab_height = height ? *height : _themed_tab_height;
         refresh();
         return *this;
     }
@@ -531,22 +536,21 @@ namespace native
     }
 
     void tab_view::synchronize_theme_metrics() {
-        if (_tab_height_override) {
-            _tab_height = *_tab_height_override;
-            return;
-        }
         const font_metrics metrics =
             font_t::stock(font_role::control).get_metrics();
-        _tab_height = std::max(20, metrics.height + 8);
+        _themed_tab_height = std::max(20, metrics.height + 8);
         wnd *root = this;
         while (root->get_parent())
             root = root->get_parent();
         try {
             auto appearance = theme::create(root->get_gpx());
-            _tab_height = std::max(1, appearance->get_tab_height());
+            _themed_tab_height = std::max(1, appearance->get_tab_height());
         } catch (const std::runtime_error &) {
             // A native child can provide its precise metric later.
         }
+        _tab_height = _tab_height_override
+            ? static_cast<int>(*_tab_height_override)
+            : _themed_tab_height;
     }
 
     void tab_view::draw(gpx &graphics) {

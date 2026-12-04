@@ -50,7 +50,9 @@ namespace native
         explicit process(process_config config);
         // Request cancellation and reap; stop/join on a controller, not UI.
         ~process();
+        // A process owns one child and cannot be copied.
         process(const process &) = delete;
+        // A process cannot be copy-assigned.
         process &operator=(const process &) = delete;
         // Launch without a shell; false reports launch_error in get_result().
         // A process instance starts once. Repeated start returns false.

@@ -53,6 +53,11 @@ namespace native::detail
     bool pointer_relative(wnd &root);
     // Clear before calling OS release to tolerate reentrant capture loss.
     void release_pointer(const std::shared_ptr<mouse_capture_state> &state);
+    // Return whether owner holds a pressed button. Backends whose native
+    // toolkit already routes a held drag to the pressed view (AppKit,
+    // Haiku pointer-event masks, GTK implicit grabs) grant drag capture
+    // only while this is true.
+    bool pointer_buttons_held(const wnd &owner);
     // Backend capabilities and atomic acquisition; failure leaves no state.
     mouse_capabilities backend_mouse_capabilities();
     bool backend_capture_mouse(wnd &owner, mouse_capture_options options,

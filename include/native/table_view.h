@@ -28,18 +28,30 @@ namespace native
     {
         class control_render_access;
         class table_visible_rows;
+
+        // Return the header column under a point, for painted hosts.
         table_column_id table_header_column_at(const table_view &control, point position);
+
+        // Return the column whose divider is under a point and its width.
         table_column_id table_resize_column_at(const table_view &control,
                                                point position, int &width);
+
+        // Paint a table with the shared library renderer.
         void draw_table_view(table_view &control, gpx &graphics);
+
+        // Begin dragging a painted scrollbar thumb under a point.
         bool begin_table_scrollbar_drag(table_view &control,
                                         point position,
                                         bool &horizontal,
                                         int &grab_offset);
+
+        // Continue a painted scrollbar thumb drag.
         bool drag_table_scrollbar(table_view &control,
                                   point position,
                                   bool horizontal,
                                   int grab_offset);
+
+        // Apply a body click to selection; toggle/extend follow modifiers.
         bool handle_table_click(table_view &control, point position,
                                 bool toggle, bool extend);
     }

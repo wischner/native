@@ -117,6 +117,12 @@ target_link_libraries(native_window_api_tests PRIVATE
     native
     native_developer_options
 )
+# 2: GEM's Ted masks; 1: a complete desktop command-icon catalog; 0: none.
+if(NOT WIN32 AND NOT APPLE AND NOT HAIKU AND TOOLKIT STREQUAL "GEMIX")
+    target_compile_definitions(native_window_api_tests PRIVATE NATIVE_TEST_ICON_CATALOG=2)
+elseif(WIN32 OR APPLE OR (NOT HAIKU AND TOOLKIT MATCHES "^(WAYLAND|ELEMENTARY)$"))
+    target_compile_definitions(native_window_api_tests PRIVATE NATIVE_TEST_ICON_CATALOG=1)
+endif()
 
 if(UNIX AND TOOLKIT STREQUAL "GEMIX" AND GEMIX_USE_GEMD)
     set(gemd_runner bash ${PROJECT_SOURCE_DIR}/scripts/gemix/gemd-session.sh)
@@ -660,6 +666,9 @@ endif()
 if(TOOLKIT STREQUAL "WMAKER")
     set_tests_properties(native_close_runtime_tests native_wmaker_allocation_tests PROPERTIES
         ENVIRONMENT "ASAN_OPTIONS=fast_unwind_on_malloc=0;LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan-wmaker-suppressions.txt")
+    # Precise allocation unwinding makes the leak-checked close run take
+    # 14-20 seconds; keep a margin instead of the shared 20-second limit.
+    set_tests_properties(native_close_runtime_tests PROPERTIES TIMEOUT 60)
 endif()
 
 if(TOOLKIT STREQUAL "WAYLAND" OR TOOLKIT STREQUAL "ELEMENTARY")

@@ -18,9 +18,9 @@ elseif(APPLE)
     target_link_libraries(native_configuration PUBLIC "-framework CoreFoundation")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Haiku")
     target_sources(native_configuration PRIVATE "${core}/platforms/haiku/configuration.cpp"
-        "${core}/configuration_file.cpp")
+        "${core}/platforms/posix/configuration_file.cpp")
     target_link_libraries(native_configuration PUBLIC be)
 else()
     target_sources(native_configuration PRIVATE "${core}/platforms/linux/configuration.cpp"
-        "${core}/configuration_file.cpp")
+        "${core}/platforms/posix/configuration_file.cpp")
 endif()

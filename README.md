@@ -67,7 +67,7 @@ cmake --build build/cmake --target docker-x11
 
 | Backend | CMake target | Output directory | Development dependencies supplied by SDK |
 | --- | --- | --- | --- |
-| GTK4 Wayland | `docker-wayland` | `build/linux-wayland/` | GTK 4.14, GtkSourceView 5, GLib/GIO, Cairo/Pango, EGL |
+| GTK4 Wayland | `docker-wayland` | `build/linux-wayland/` | GTK 4.14, GtkSourceView 5, GLib/GIO, Cairo/Pango, EGL, SVG pixbuf loader |
 | elementary OS | `docker-elementary` | `build/linux-elementary/` | GTK stack plus Granite 7 C API and desktop schemas |
 | X11/Athena | `docker-x11` | `build/linux-x11/` | Xlib, Xt, Xaw, Xrandr, pixman |
 | SDL2 | `docker-sdl2` | `build/linux-sdl2/` | SDL2, Xlib; optional SDL2_ttf and Fontconfig |
@@ -159,6 +159,8 @@ Vision provides these acceptance windows:
 | --- | --- |
 | `--uat-tables` | Column sorting/resizing/reordering, groups and scrolling |
 | `--uat-files <directory>` | Open/save/folder panels and compound filters |
+| `--uat-workbench` | Password entry, tab strip, standard icons, resize/dither, persistent counter, screens, drag capture and icon text |
+| `--split-view`, `--input-chrome` | Split views, four-edge tabs, combos, list box, rulers, status bar, folder and message dialogs |
 | `--new-features` | Resources, icons, canvas input, hosted toolbar and rulers; add `--features-smoke` for automated checks |
 | `--settings` | Searchable settings pages and date/time restrictions |
 | `--properties` | Toolbars, property types and custom dropdowns |
@@ -174,8 +176,10 @@ Navigation artwork has [separate attribution](src/assets/navigation/README.md).
 
 [UAT](docs/uat/README.md) follows builds and automated regressions. Prepare a
 revision-stamped checklist with `python3 scripts/uat/run.py --backend <backend>`.
-The fourteen maintained scenarios cover tables and file dialogs; code fixes
-remain awaiting UAT until manually exercised on the matching desktop.
+The catalogue covers the whole public library in 89 scenarios across 17
+areas, each declaring the backends it applies to (`--list` shows the counts).
+Code fixes remain awaiting UAT until manually exercised on the matching
+desktop.
 
 ## Contributing
 

@@ -39,7 +39,9 @@ namespace native
         explicit ui_dispatch_scope(wnd &receiver, std::size_t capacity = 64);
         // Close the scope; queued work becomes inert, workers need no UI reply.
         ~ui_dispatch_scope();
+        // A scope owns its queue and cannot be copied.
         ui_dispatch_scope(const ui_dispatch_scope &) = delete;
+        // A scope cannot be copy-assigned.
         ui_dispatch_scope &operator=(const ui_dispatch_scope &) = delete;
         // Return a weak thread-safe submission endpoint.
         ui_sender sender() const;

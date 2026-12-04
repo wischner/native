@@ -400,7 +400,8 @@ Run the selected Vision binary with `--settings`, or choose **Settings and
 date/time pickers** in its Window menu. The separate window exercises native
 page navigation, optional icons, holiday/weekend restrictions and time steps.
 The GTK/elementary SDK includes `gsettings-desktop-schemas`, required by
-GraniteTimePicker; keep that package installed on a native deployment too.
+GraniteTimePicker, and `librsvg2-common` for SVG icon themes; keep both
+installed on a native deployment too.
 Haiku's Docker SDK supplies the shared-kit headers and static libraries for
 its native date/time editors. No new F5 profile is needed.
 

@@ -173,8 +173,15 @@ endif()
 
 if(NOT TOOLKIT STREQUAL "GEMIX" OR WIN32 OR APPLE OR HAIKU)
     target_sources(native PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/standard_icon_default.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/status_bar_host_default.cpp)
+endif()
+
+# GEM, GTK, AppKit and WinUI supply established command artwork; the other
+# backends have no desktop catalog and leave fallbacks to applications.
+if(HAIKU OR (NOT WIN32 AND NOT APPLE AND
+             NOT TOOLKIT MATCHES "^(GEMIX|WAYLAND|ELEMENTARY)$"))
+    target_sources(native PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/standard_icon_default.cpp)
 endif()
 
 # GEMix and OPEN LOOK publish canvas scroll state to native scrollbars.

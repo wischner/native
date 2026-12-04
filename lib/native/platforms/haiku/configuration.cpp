@@ -7,7 +7,7 @@
 // Copyright (C) 2026 Tomaz Stih
 //
 
-#include "../../configuration_file.h"
+#include "../posix/configuration_file.h"
 
 #include <DataIO.h>
 #include <FindDirectory.h>

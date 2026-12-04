@@ -29,6 +29,7 @@ void check_wmaker_controls(native::app_wnd &root);
 #include "../lib/native/toolkits/openmotif/globals.h"
 #include <Xm/TextF.h>
 #include <Xm/FileSB.h>
+#include <Xm/List.h>
 #include <Xm/Form.h>
 #include <Xm/ArrowB.h>
 #include <Xm/ComboBox.h>
@@ -280,6 +281,26 @@ namespace
                 XSetInputFocus(
                     display(), panel, RevertToParent, CurrentTime);
 #if defined(NATIVE_TEST_MOTIF)
+                auto *multiple = dynamic_cast<open_file_dialog *>(dialog);
+                if (multiple && multiple->get_allow_multiple()) {
+                    auto *peer = linux::openmotif::file_dialog_bindings.object_from_handle(dialog);
+                    // Extend-select two native rows, then accept natively.
+                    Widget list = XmFileSelectionBoxGetChild(peer->selector, XmDIALOG_LIST);
+                    XmListDeselectAllItems(list);
+                    // XmListSelectPos replaces an extended selection, so
+                    // publish both native positions as a Ctrl-click would.
+                    int positions[] = {1, 2};
+                    XtVaSetValues(list, XmNselectedPositions, positions,
+                                  XmNselectedPositionCount, 2, nullptr);
+                    XmFileSelectionBoxCallbackStruct acceptance{};
+                    acceptance.reason = XmCR_OK;
+                    XmString value = nullptr;
+                    XtVaGetValues(peer->selector, XmNtextString, &value, nullptr);
+                    acceptance.value = value;
+                    XtCallCallbacks(peer->selector, XmNokCallback, &acceptance);
+                    if (value) XmStringFree(value);
+                    done = true; return;
+                }
                 if (dialog) {
                     auto *peer = linux::openmotif::file_dialog_bindings.object_from_handle(dialog);
                     // Complete through FileSelectionBox's native callback.
@@ -357,6 +378,18 @@ namespace
         }, &open);
         expect(!open.get_modal_active(),
                "native cancellation releases the open panel");
+#if defined(NATIVE_TEST_MOTIF)
+        open_file_dialog several(owner, "Multiple open test");
+        several.set_allow_multiple(true);
+        several.set_initial_path(fixture).set_filters(open.get_filters());
+        several.create();
+        check_dialog(owner, several.get_title(), [&] {
+            several.show();
+        }, &several);
+        expect(several.get_paths().size() == 2 &&
+                   !several.get_modal_active(),
+               "Motif extended file-list selection returns every chosen file");
+#endif
         save_file_dialog save(owner, "Center save test");
         save.set_initial_path(fixture).set_filters(open.get_filters());
         save.create();

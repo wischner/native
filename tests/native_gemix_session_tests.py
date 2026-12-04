@@ -126,8 +126,9 @@ def main():
                 start = (y * 904 + x) * 3
                 return all(channel > 240 for channel in pixels[start:start + 3])
 
-            # Sample AES menu/title/scrollbar paper as well as Native's client.
-            for x, y in [(880, 8), (800, 42), (865, 400), (500, 720), (780, 200)]:
+            # Sample AES menu/title paper and Native's client inside the
+            # compact SDK 1.5.2 frame, which ends near y=717 and x=856.
+            for x, y in [(880, 8), (800, 42), (845, 400), (500, 705), (780, 200)]:
                 assert paper(x, y), f"Expected white paper at {x},{y}; see {screenshot}"
             for x, y in [(800, 21), (36, 400), (57, 78)]:
                 start = (y * 904 + x) * 3

@@ -2321,10 +2321,14 @@ Hosted items may opt into `tool_item::control_fill_width` to remove horizontal
 control insets without changing vertical sizing or centering. The default is
 false, retaining existing layout. Adjacent full-width fields can use the
 existing per-control border sides to share a single dividing rule.
+Hosted controls are created before placement and centered on the height they
+keep, so a native minimum height cannot leave a control hanging downward.
 
 `standard_icon(standard_icon_id)` returns shared immutable backend artwork or
 null when no canonical icon exists. GEM supplies Ted's New, Open, Save, Save As,
-Undo, Cut, Copy and Paste masks; applications supply fallbacks for other actions.
+Undo, Cut, Copy and Paste masks. GTK, AppKit and Windows supply all twelve
+commands from the desktop's icon theme, SF Symbols or WinUI command glyph font.
+Backends without a desktop catalog return null; applications supply fallbacks.
 The imported artwork retains its GPL-2.0-or-later license separately from
 Native's MIT sources; see `lib/native/third_party/ted/`.
 

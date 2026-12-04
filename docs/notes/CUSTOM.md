@@ -122,7 +122,7 @@ supported backend. It describes the code as it exists, not merely what the
 underlying platform could provide. Its purpose is to make avoidable custom
 implementations easy to find.
 
-Audit date: 2026-11-17 (consumer patch review; earlier widget audit retained).
+Audit date: 2026-12-03 (whole-library parity audit; earlier widget audits retained).
 
 GEM document chrome review: the document-associated status-bar constructor
 selects the canvas host, putting its existing **C** status painting inside
@@ -1301,3 +1301,21 @@ File-dialog cleanup (2026-11-28): Athena remains **N/H** and SDL2 remains **C**.
 Their choosers run inside Native; the unused Zenity/KDialog process adapter is
 removed, and filename suffix completion uses the shared internal helper.
 No external desktop helper is required by either chooser.
+
+### Whole-library parity audit (2026-12-03)
+
+Every public control was checked against every backend; all have a native,
+hybrid, custom or external implementation, and no backend method is a stub.
+Two file-chooser implementations changed without changing their kind. Motif
+remains **N/H**: an open request with multiple selection switches the native
+FileSelectionBox list to extended selection and returns every selected file.
+SDL2 retains its approved **C** browser, whose shared `table_view` now accepts
+multiple file rows, or folder rows for a multiple directory request. Athena,
+XView, WINGs and GEM keep their single-selection standard selectors. Pointer
+drag capture on AppKit, Haiku and GTK reuses the native press grab and adds no
+control. Vision's new UAT workbench uses only existing public controls.
+Hosted toolbar controls are now created before placement and centered on the
+height they keep; toolbar kinds are unchanged. `standard_icon` is artwork, not
+a control: GTK, AppKit and Windows now return their desktop catalog's command
+images (GTK icon theme, SF Symbols, WinUI glyph font) instead of null.
+

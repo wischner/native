@@ -82,14 +82,19 @@ namespace native
 namespace native::detail
 {
     mouse_capabilities backend_mouse_capabilities() {
-        return {true, false, false, false};
+        return {true, true, false, false};
     }
-    bool backend_capture_mouse(wnd &,
+    bool backend_capture_mouse(wnd &owner,
                                mouse_capture_options,
                                std::string &error) {
-        error = "Explicit pointer capture is unavailable in this GTK "
-                "Wayland adapter.";
-        return false;
+        // Wayland and GTK keep an implicit grab on the pressed widget
+        // until release; clients cannot grab an unpressed pointer.
+        if (!pointer_buttons_held(owner)) {
+            error = "GTK Wayland drag capture requires a held mouse "
+                    "button.";
+            return false;
+        }
+        return true;
     }
     void backend_release_mouse(wnd &, mouse_capture_mode) {}
     void backend_refresh_mouse(wnd &owner) {

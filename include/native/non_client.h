@@ -29,25 +29,37 @@ namespace native
     class non_client
     {
     public:
+        // Attach a strip of the given edge and pixel extent to owner.
         non_client(wnd &owner, window_edge edge, int extent);
+
+        // Detach the strip from its owner and release its space.
         virtual ~non_client();
 
+        // Strips are bound to one owner and cannot be copied.
         non_client(const non_client &) = delete;
+
+        // Strips cannot be copy-assigned.
         non_client &operator=(const non_client &) = delete;
 
         // Return the host window, or null after that host is destroyed.
         wnd *get_owner() const;
 
-        // Return or change the occupied edge.
+        // Return the occupied edge.
         window_edge get_edge() const;
+
+        // Move the strip to another edge and relayout the owner.
         non_client &set_edge(window_edge edge);
 
-        // Return or change the non-negative edge thickness in pixels.
+        // Return the non-negative edge thickness in pixels.
         int get_extent() const;
+
+        // Change the edge thickness in pixels and relayout the owner.
         non_client &set_extent(int extent);
 
-        // Return or change whether the strip is visible and reserves space.
+        // Return whether the strip is visible and reserves space.
         bool get_visible() const;
+
+        // Show or hide the strip; hidden strips reserve no space.
         non_client &set_visible(bool visible);
 
         // Return the current host-relative strip bounds.

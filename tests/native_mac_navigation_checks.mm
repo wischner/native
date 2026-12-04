@@ -58,14 +58,19 @@ namespace
         [content addSubview:reference];
         auto *standard = render(reference);
         auto *actual = render(field);
-        const auto span = [dark](NSBitmapImageRep *image, int left, int right) {
+        // With soft edges, partial anti-aliased coverage of a borderless
+        // symbol counts as ink in both appearances.
+        const auto span = [dark](NSBitmapImageRep *image, int left, int right,
+                                 bool soft = false) {
+            const double coverage = soft ? 0.3 : 0.5, edge = soft ? 0.15 : 0;
             int top = int([image pixelsHigh]), bottom = -1;
             for (int y = 2; y < [image pixelsHigh] - 2; ++y)
                 for (int x = left; x < right; ++x) {
                     auto *color = pixel(image, x, y);
                     const double light = ([color redComponent] + [color greenComponent] +
                         [color blueComponent]) / 3;
-                    if ([color alphaComponent] > 0.5 && (dark ? light > 0.6 : light < 0.7)) {
+                    if ([color alphaComponent] > coverage &&
+                        (dark ? light > 0.6 - edge : light < 0.7 + edge)) {
                         top = std::min(top, y); bottom = std::max(bottom, y);
                     }
                 }
@@ -77,7 +82,10 @@ namespace
             int(([field bounds].size.width - (time ? 19 : 28)) * scale));
         const auto accessory = span(actual,
             int(([field bounds].size.width - (time ? 15 : 25)) * scale),
-            int(([field bounds].size.width - 3) * scale));
+            int(([field bounds].size.width - 3) * scale),
+            // The borderless calendar symbol's anti-aliased edge is ink;
+            // the stepper bezel's soft bottom shadow is not.
+            !time);
         [[actual representationUsingType:NSBitmapImageFileTypePNG properties:@{}]
             writeToFile:time ? (dark ? @"picker-time-dark.png" : @"picker-time-light.png")
                             : (dark ? @"picker-date-dark.png" : @"picker-date-light.png") atomically:YES];

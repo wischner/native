@@ -477,6 +477,18 @@ no stock entry in the audited GEM SDK; callers retain their resource fallback.
 Stock lookup works before window creation. See the Ted artwork license in
 `lib/native/third_party/ted/COPYING`.
 
+Desktop catalogs supply all twelve commands as 24-pixel straight-RGBA images:
+
+| Backend | Source | Notes |
+| --- | --- | --- |
+| GTK Wayland/elementary | `GtkIconTheme`, freedesktop names such as `document-new` and `edit-copy`, else their `-symbolic` forms | Rendered by GTK through a snapshot and Cairo, then cached per command. SVG themes need the gdk-pixbuf SVG loader, which the SDK image includes. |
+| macOS | SF Symbols such as `doc.badge.plus` and `scissors` | Template symbols are inked with `labelColor` for the application's appearance at each request. |
+| Windows | Segoe Fluent Icons, else Segoe MDL2 Assets glyphs used by WinUI command bars | Grayscale coverage is inked with `COLOR_BTNTEXT` and cached per command. |
+
+X11, SDL2, Motif, OPEN LOOK, Window Maker and Haiku link
+`standard_icon_default.cpp` and return null: their desktops define no command
+icon catalog, and installed freedesktop themes are typically SVG-only.
+
 Toolbar extents also respect the minimum image area and the backend's
 single-line input height plus both insets. For example, the SDL2 control band
 is 28 pixels (24-pixel input plus outer padding), while GEM's 18-pixel fields

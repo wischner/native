@@ -11,7 +11,9 @@
 #include <algorithm>
 #include <utility>
 
+#include <native/directory_dialog.h>
 #include <native/font.h>
+#include <native/open_file_dialog.h>
 
 #include "globals.h"
 #include "scale.h"
@@ -103,6 +105,13 @@ namespace linux::sdl2
             .set_horizontal_scrollbar_policy(
                 native::scrollbar_policy::never)
             .set_type_search_enabled(true);
+        if (const auto *open = dynamic_cast<native::open_file_dialog *>(&source))
+            _multiple = !save && !directory && open->get_allow_multiple();
+        else if (const auto *folder =
+                     dynamic_cast<native::directory_dialog *>(&source))
+            _multiple = directory && folder->get_allow_multiple();
+        if (_multiple)
+            _entries.set_selection_mode(native::table_selection_mode::multiple);
         _back.set_tab_order(1);
         _forward.set_tab_order(2);
         _up.set_tab_order(3);

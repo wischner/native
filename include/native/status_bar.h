@@ -38,6 +38,8 @@ namespace native
         // inside content's scrollbars; other backends dock on owner. The
         // selected host must outlive the bar. Parent content under owner.
         status_bar(wnd &owner, canvas &content, int height = 22);
+
+        // Detach the bar from its host.
         ~status_bar() override;
 
         // Return the single flexible status text.
@@ -56,6 +58,7 @@ namespace native
         // Paint the complete bar and its resolved parts.
         void draw(gpx &graphics, const rect &bounds) override;
 
+        // Resynchronize the native status peer after visibility or edge changes.
         void on_configuration_changed() override;
 
         // Draw the native-themed bar background.

@@ -16,10 +16,12 @@
 
 #include <X11/Intrinsic.h>
 #include <Xm/FileSB.h>
+#include <Xm/List.h>
 #include <Xm/MessageB.h>
 #include <Xm/Xm.h>
 
 #include <native/file_dialog.h>
+#include <native/open_file_dialog.h>
 #include <native/save_file_dialog.h>
 
 #include "globals.h"
@@ -192,6 +194,45 @@ namespace
         XtManageChild(confirmation);
     }
 
+    // Return whether an open dialog asked for more than one file.
+    bool wants_multiple(const native::file_dialog *dialog) {
+        const auto *open = dynamic_cast<const native::open_file_dialog *>(dialog);
+        return open && open->get_allow_multiple();
+    }
+
+    // Return the existing files selected in the native file list.
+    std::vector<std::filesystem::path> selected_files(Widget selector) {
+        std::vector<std::filesystem::path> paths;
+        Widget list = XmFileSelectionBoxGetChild(selector, XmDIALOG_LIST);
+        if (!list)
+            return paths;
+        XmStringTable items = nullptr;
+        int count = 0;
+        XtVaGetValues(list, XmNselectedItems, &items,
+                      XmNselectedItemCount, &count, nullptr);
+        for (int index = 0; index < count; ++index) {
+            char *text = nullptr;
+            if (XmStringGetLtoR(items[index], XmFONTLIST_DEFAULT_TAG, &text) &&
+                text) {
+                if (file_exists(text))
+                    paths.emplace_back(text);
+                XtFree(text);
+            }
+        }
+        return paths;
+    }
+
+    // Keep the selection field on the latest extended-selection item, so
+    // FileSelectionBox's must-match validation accepts the OK action.
+    void handle_extended_selection(Widget,
+                                   XtPointer client_data,
+                                   XtPointer call_data) {
+        auto *selector = static_cast<Widget>(client_data);
+        auto *callback = static_cast<XmListCallbackStruct *>(call_data);
+        if (selector && callback && callback->item)
+            XtVaSetValues(selector, XmNtextString, callback->item, nullptr);
+    }
+
     // Translate the Motif selection callback into a portable result.
     void handle_accept(Widget widget,
                        XtPointer client_data,
@@ -207,6 +248,15 @@ namespace
         if (!dialog || !callback || !state ||
             state->selector != widget)
             return;
+
+        if (wants_multiple(dialog)) {
+            auto paths = selected_files(widget);
+            if (paths.size() > 1) {
+                release_dialog(dialog);
+                dialog->on_native_accept(paths);
+                return;
+            }
+        }
 
         char *value = nullptr;
         if (!XmStringGetLtoR(callback->value,
@@ -409,6 +459,15 @@ namespace linux::openmotif
                                            .c_str()));
                 XtVaSetValues(widget, XmNtextString, name, nullptr);
                 XmStringFree(name);
+            }
+        }
+
+        if (!save && !directory && wants_multiple(&dialog)) {
+            if (Widget list = XmFileSelectionBoxGetChild(widget, XmDIALOG_LIST)) {
+                XtVaSetValues(list, XmNselectionPolicy, XmEXTENDED_SELECT,
+                              nullptr);
+                XtAddCallback(list, XmNextendedSelectionCallback,
+                              handle_extended_selection, widget);
             }
         }
 

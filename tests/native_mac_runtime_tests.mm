@@ -190,7 +190,10 @@ namespace
         tabs.add_item("Second", second);
         attach(tabs, root);
         auto *tab_peer = mac::tab_view_bindings.object_from_handle(&tabs);
-        expect([tab_peer->view class] == [NSTabView class],
+        // A thin subclass may add activation input; AppKit still paints.
+        expect([tab_peer->view isKindOfClass:[NSTabView class]] &&
+                [[tab_peer->view class] instanceMethodForSelector:@selector(drawRect:)] ==
+                    [NSTabView instanceMethodForSelector:@selector(drawRect:)],
             "tabs use stock NSTabView, not buttons or a painted replacement");
         for (auto placement : {native::tab_placement::top,
                                native::tab_placement::bottom,

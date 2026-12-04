@@ -13,6 +13,7 @@
 #include "vision_retro_terminal.h"
 #include "vision_new_features.h"
 #include "vision_file_dialogs.h"
+#include "vision_workbench.h"
 #include <iostream>
 #include <chrono>
 #include <thread>
@@ -44,6 +45,9 @@ int program(int argc, char **argv) {
     for (int i = 1; i < argc; ++i)
         if (std::string_view(argv[i]) == "--new-features")
             return vision::run_new_features(argc, argv);
+    for (int i = 1; i < argc; ++i)
+        if (std::string_view(argv[i]) == "--uat-workbench")
+            return vision::run_workbench();
     for (int i = 1; i < argc; ++i)
         if (std::string_view(argv[i]) == "--uat-files")
             return vision::run_file_dialogs(i + 1 < argc
