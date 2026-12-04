@@ -14,6 +14,7 @@
 #include <array>
 #include <cstdint>
 #include <cstring>
+#include <vector>
 
 namespace
 {
@@ -69,8 +70,11 @@ namespace
         return present;
     }
 
-    // Rasterize a command glyph in the system button-text colour.
-    std::shared_ptr<const native::img> render(wchar_t code) {
+    // Grayscale glyph coverage; empty when no icon font draws the glyph.
+    using coverage_mask = std::vector<std::uint8_t>;
+
+    // Rasterize a command glyph's anti-aliased coverage.
+    coverage_mask render(wchar_t code) {
         HDC screen = GetDC(nullptr);
         HDC dc = CreateCompatibleDC(screen);
         ReleaseDC(nullptr, screen);
@@ -85,48 +89,52 @@ namespace
         void *bits = nullptr;
         HBITMAP bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits,
                                           nullptr, 0);
-        std::shared_ptr<native::img> image;
+        coverage_mask mask;
         if (bitmap && bits) {
             HGDIOBJ previous = SelectObject(dc, bitmap);
             std::memset(bits, 0, std::size_t(icon_size) * icon_size * 4);
             if (draw_glyph(dc, L"Segoe Fluent Icons", code) ||
                 draw_glyph(dc, L"Segoe MDL2 Assets", code)) {
-                const COLORREF ink = GetSysColor(COLOR_BTNTEXT);
                 const auto *pixels = static_cast<const std::uint8_t *>(bits);
-                image = std::make_shared<native::img>(icon_size, icon_size);
+                mask.resize(std::size_t(icon_size) * icon_size);
                 bool visible = false;
-                for (int index = 0; index < icon_size * icon_size; ++index) {
+                for (std::size_t index = 0; index < mask.size(); ++index) {
                     // Grayscale anti-aliasing stores equal BGR coverage.
-                    const std::uint8_t coverage = std::max({
-                        pixels[index * 4], pixels[index * 4 + 1],
-                        pixels[index * 4 + 2]});
-                    image->pixels()[index] = native::rgba(
-                        GetRValue(ink), GetGValue(ink), GetBValue(ink), coverage);
-                    visible = visible || coverage != 0;
+                    mask[index] = std::max({pixels[index * 4], pixels[index * 4 + 1],
+                                            pixels[index * 4 + 2]});
+                    visible = visible || mask[index] != 0;
                 }
-                if (!visible) image.reset();
+                if (!visible) mask.clear();
             }
             SelectObject(dc, previous);
         }
         if (bitmap) DeleteObject(bitmap);
         DeleteDC(dc);
-        return image;
+        return mask;
     }
 } // namespace
 
 namespace native
 {
     std::shared_ptr<const img> standard_icon(standard_icon_id id) {
-        // Glyph artwork is resolved once per command, on the UI thread.
-        static std::array<std::shared_ptr<const img>, 12> cache;
+        // Glyph coverage is resolved once per command on the UI thread. The
+        // ink is applied on each call, so the icons follow the current
+        // button-text colour, including high-contrast changes.
+        static std::array<coverage_mask, 12> masks;
         static std::array<bool, 12> resolved{};
         const auto index = static_cast<std::size_t>(id);
-        if (index >= cache.size()) return {};
+        if (index >= masks.size()) return {};
         if (!resolved[index]) {
             const wchar_t code = glyph(id);
-            cache[index] = code ? render(code) : nullptr;
+            if (code) masks[index] = render(code);
             resolved[index] = true;
         }
-        return cache[index];
+        if (masks[index].empty()) return {};
+        const COLORREF ink = GetSysColor(COLOR_BTNTEXT);
+        auto image = std::make_shared<img>(icon_size, icon_size);
+        for (std::size_t pixel = 0; pixel < masks[index].size(); ++pixel)
+            image->pixels()[pixel] = rgba(GetRValue(ink), GetGValue(ink),
+                                          GetBValue(ink), masks[index][pixel]);
+        return image;
     }
 } // namespace native

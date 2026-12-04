@@ -2331,7 +2331,10 @@ keep, so a native minimum height cannot leave a control hanging downward.
 null when no canonical icon exists. GEM supplies Ted's New, Open, Save, Save As,
 Undo, Cut, Copy and Paste masks. GTK, AppKit and Windows supply all twelve
 commands from the desktop's icon theme, SF Symbols or WinUI command glyph font.
-Backends without a desktop catalog return null; applications supply fallbacks.
+Their artwork follows the appearance current at each request: theme
+foreground for GTK symbolic icons, `labelColor` on macOS, and button text on
+Windows. Backends without a desktop catalog return null; applications supply
+fallbacks.
 The imported artwork retains its GPL-2.0-or-later license separately from
 Native's MIT sources; see `lib/native/third_party/ted/`.
 

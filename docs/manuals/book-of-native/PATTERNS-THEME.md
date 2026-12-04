@@ -477,13 +477,15 @@ no stock entry in the audited GEM SDK; callers retain their resource fallback.
 Stock lookup works before window creation. See the Ted artwork license in
 `lib/native/third_party/ted/COPYING`.
 
-Desktop catalogs supply all twelve commands as 24-pixel straight-RGBA images:
+Desktop catalogs supply all twelve commands as 24-pixel straight-RGBA images.
+Each request returns artwork for the current appearance; ask again after a
+theme change rather than keeping an older image:
 
 | Backend | Source | Notes |
 | --- | --- | --- |
-| GTK Wayland/elementary | `GtkIconTheme`, freedesktop names such as `document-new` and `edit-copy`, else their `-symbolic` forms | Rendered by GTK through a snapshot and Cairo, then cached per command. SVG themes need the gdk-pixbuf SVG loader, which the SDK image includes. |
+| GTK Wayland/elementary | `GtkIconTheme`, freedesktop names such as `document-new` and `edit-copy`, else their `-symbolic` forms | The theme name is resolved once per command; the artwork is rendered through a GTK snapshot and Cairo at each request. Symbolic icons are recoloured with the theme's current foreground, so they stay legible on dark themes. SVG themes need the gdk-pixbuf SVG loader, which the SDK image includes. |
 | macOS | SF Symbols such as `doc.badge.plus` and `scissors` | Template symbols are inked with `labelColor` for the application's appearance at each request. |
-| Windows | Segoe Fluent Icons, else Segoe MDL2 Assets glyphs used by WinUI command bars | Grayscale coverage is inked with `COLOR_BTNTEXT` and cached per command. |
+| Windows | Segoe Fluent Icons, else Segoe MDL2 Assets glyphs used by WinUI command bars | Grayscale coverage is cached per command and inked with the current `COLOR_BTNTEXT` at each request, following high-contrast changes. |
 
 X11, SDL2, Motif, OPEN LOOK, Window Maker and Haiku link
 `standard_icon_default.cpp` and return null: their desktops define no command

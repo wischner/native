@@ -304,6 +304,8 @@ Copy and Paste. GTK Wayland/elementary, macOS and Windows return all twelve
 commands as 24-pixel artwork from the desktop's own catalog: the GTK icon
 theme, SF Symbols, or the WinUI command glyph font. X11, SDL2, Motif, OPEN
 LOOK, Window Maker and Haiku have no desktop command catalog and return null.
+Each call returns artwork for the current light or dark appearance, so request
+the icon again when rebuilding a toolbar after a theme change.
 The Ted artwork's GPL-2.0-or-later terms are recorded under `third_party/ted`.
 
 Toolbar metrics are queried through the root window's graphics context;

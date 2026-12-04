@@ -55,13 +55,7 @@ namespace
 
 namespace vision
 {
-    vision_window::vision_window(bool open_splitter_on_start,
-                                 bool open_input_chrome_on_start,
-                                 bool open_properties_on_start,
-                                 bool open_settings_on_start,
-                                 bool open_edit_form_on_start,
-                                 bool open_tables_on_start,
-                                 bool open_collections_on_start)
+    vision_window::vision_window(vision_start_options options)
         : native::app_wnd(
               "Vision Native Feature Gallery", 36, 36, 820, 660)
         , _action("Activate", 20, 20, 120, 32)
@@ -102,13 +96,7 @@ namespace vision
               "Properties and toolbars...", 244, 606, 236, 30)
         , _show_settings("Settings and pickers...", 494, 606, 272, 30)
         , _status("Starting portable feature gallery...")
-        , _open_splitter_on_start(open_splitter_on_start)
-        , _open_input_chrome_on_start(open_input_chrome_on_start)
-        , _open_properties_on_start(open_properties_on_start)
-        , _open_settings_on_start(open_settings_on_start)
-        , _open_edit_form_on_start(open_edit_form_on_start)
-        , _open_tables_on_start(open_tables_on_start)
-        , _open_collections_on_start(open_collections_on_start)
+        , _start(options)
         , _inspector(*this)
         , _layout(*this)
         , _collections(*this)
@@ -328,25 +316,25 @@ namespace vision
             set_status(std::string("Startup feature error: ") +
                        error.what());
         }
-        if (_open_tables_on_start)
+        if (_start.tables)
             native::app::post([this] { show_tables(); });
-        if (_open_collections_on_start)
+        if (_start.collections)
             native::app::post([this] { show_collections(); });
-        if (_open_edit_form_on_start)
+        if (_start.edit_form)
             native::app::post([this] { _edit_form.open(); });
-        if (_open_splitter_on_start)
+        if (_start.splitter)
             native::app::post([this] { show_splitter(); });
-        if (_open_settings_on_start)
+        if (_start.settings)
             native::app::post([this] {
                 if (!_settings.get_created()) _settings.create();
                 _settings.show();
             });
-        if (_open_properties_on_start)
+        if (_start.properties)
             native::app::post([this] {
                 if (!_properties.get_created()) _properties.create();
                 _properties.show();
             });
-        if (_open_input_chrome_on_start)
+        if (_start.input_chrome)
             native::app::post([this] { show_input_chrome(); });
         return true;
     }

@@ -333,18 +333,24 @@ namespace vision
         bool on_ruler_tracking(double value);
     };
 
+    // Windows Vision opens at start-up, selected by command-line flags.
+    struct vision_start_options
+    {
+        bool splitter = false;
+        bool input_chrome = false;
+        bool properties = false;
+        bool settings = false;
+        bool edit_form = false;
+        bool tables = false;
+        bool collections = false;
+    };
+
     // Presents every portable control, service, and drawing surface.
     class vision_window final : public native::app_wnd
     {
     public:
         // Construct the main demonstration and connect all events.
-        explicit vision_window(bool open_splitter_on_start = false,
-                               bool open_input_chrome_on_start = false,
-                               bool open_properties_on_start = false,
-                               bool open_settings_on_start = false,
-                               bool open_edit_form_on_start = false,
-                               bool open_tables_on_start = false,
-                               bool open_collections_on_start = false);
+        explicit vision_window(vision_start_options options = {});
 
     private:
         native::button _action;
@@ -378,13 +384,7 @@ namespace vision
         std::size_t _png_size = 0;
         std::size_t _jpeg_size = 0;
         int _activation_count = 0;
-        bool _open_splitter_on_start = false;
-        bool _open_input_chrome_on_start = false;
-        bool _open_properties_on_start = false;
-        bool _open_settings_on_start = false;
-        bool _open_edit_form_on_start = false;
-        bool _open_tables_on_start = false;
-        bool _open_collections_on_start = false;
+        vision_start_options _start;
 
         int _open_image_command = 0;
         int _copy_text_command = 0;

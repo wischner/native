@@ -54,7 +54,23 @@ namespace
         return {};
     }
 
-    // Rasterize one theme icon into straight RGBA.
+    // Return the theme's current foreground colour for symbolic artwork.
+    // Only a widget inside a toplevel receives the theme's CSS, and an
+    // unmapped one is never restyled, so a fresh probe label is placed in a
+    // window that is never shown and then destroyed.
+    GdkRGBA foreground() {
+        GtkWidget *window = gtk_window_new();
+        GtkWidget *label = gtk_label_new(nullptr);
+        gtk_window_set_child(GTK_WINDOW(window), label);
+        GdkRGBA colour{0, 0, 0, 1};
+        gtk_widget_get_color(label, &colour);
+        gtk_window_destroy(GTK_WINDOW(window));
+        return colour;
+    }
+
+    // Rasterize one theme icon into straight RGBA. Symbolic icons are
+    // recoloured with the theme's foreground, as GTK draws them in widgets;
+    // a plain snapshot would leave them black on a dark theme.
     std::shared_ptr<const native::img> render(GtkIconTheme *theme,
                                               const std::string &name) {
         GtkIconPaintable *icon = gtk_icon_theme_lookup_icon(
@@ -62,8 +78,15 @@ namespace
             GtkIconLookupFlags(0));
         if (!icon) return {};
         GtkSnapshot *snapshot = gtk_snapshot_new();
-        gdk_paintable_snapshot(GDK_PAINTABLE(icon), GDK_SNAPSHOT(snapshot),
-                               icon_size, icon_size);
+        if (gtk_icon_paintable_is_symbolic(icon)) {
+            const GdkRGBA colours[] = {foreground()};
+            gtk_symbolic_paintable_snapshot_symbolic(
+                GTK_SYMBOLIC_PAINTABLE(icon), GDK_SNAPSHOT(snapshot),
+                icon_size, icon_size, colours, 1);
+        } else {
+            gdk_paintable_snapshot(GDK_PAINTABLE(icon), GDK_SNAPSHOT(snapshot),
+                                   icon_size, icon_size);
+        }
         g_object_unref(icon);
         GskRenderNode *node = gtk_snapshot_free_to_node(snapshot);
         if (!node) return {};
@@ -100,12 +123,13 @@ namespace
 namespace native
 {
     std::shared_ptr<const img> standard_icon(standard_icon_id id) {
-        // Theme artwork is resolved once per command, on the UI thread.
-        static std::array<std::shared_ptr<const img>, 12> cache;
+        // The theme name is resolved once per command on the UI thread; the
+        // artwork is rendered on each call so it follows theme and
+        // light/dark changes.
+        static std::array<std::string, 12> names;
         static std::array<bool, 12> resolved{};
         const auto index = static_cast<std::size_t>(id);
-        if (index >= cache.size()) return {};
-        if (resolved[index]) return cache[index];
+        if (index >= names.size()) return {};
         try {
             linux::wayland::initialize();
         } catch (const std::exception &) {
@@ -114,9 +138,10 @@ namespace native
         GdkDisplay *display = gdk_display_get_default();
         if (!display) return {};
         GtkIconTheme *theme = gtk_icon_theme_get_for_display(display);
-        const std::string name = available_name(theme, id);
-        cache[index] = name.empty() ? nullptr : render(theme, name);
-        resolved[index] = true;
-        return cache[index];
+        if (!resolved[index]) {
+            names[index] = available_name(theme, id);
+            resolved[index] = true;
+        }
+        return names[index].empty() ? nullptr : render(theme, names[index]);
     }
 } // namespace native

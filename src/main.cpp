@@ -52,29 +52,24 @@ int program(int argc, char **argv) {
         if (std::string_view(argv[i]) == "--uat-files")
             return vision::run_file_dialogs(i + 1 < argc
                 ? std::filesystem::path(argv[i + 1]) : std::filesystem::path{});
-    bool open_tables = false;
-    bool open_splitter = false;
-    bool open_input_chrome = false;
-    bool open_properties = false;
-    bool open_settings = false;
-    bool open_edit_form = false;
-    bool open_collections = false;
+    vision::vision_start_options options;
     for (int index = 1; index < argc; ++index) {
-        if (std::string_view(argv[index]) == "--uat-tables")
-            open_tables = true;
-        else if (std::string_view(argv[index]) == "--split-view")
-            open_splitter = true;
-        else if (std::string_view(argv[index]) == "--input-chrome")
-            open_input_chrome = true;
-        else if (std::string_view(argv[index]) == "--properties")
-            open_properties = true;
-        else if (std::string_view(argv[index]) == "--edit-form")
-            open_edit_form = true;
-        else if (std::string_view(argv[index]) == "--settings")
-            open_settings = true;
-        else if (std::string_view(argv[index]) == "--collections")
-            open_collections = true;
+        const std::string_view argument(argv[index]);
+        if (argument == "--uat-tables")
+            options.tables = true;
+        else if (argument == "--split-view")
+            options.splitter = true;
+        else if (argument == "--input-chrome")
+            options.input_chrome = true;
+        else if (argument == "--properties")
+            options.properties = true;
+        else if (argument == "--edit-form")
+            options.edit_form = true;
+        else if (argument == "--settings")
+            options.settings = true;
+        else if (argument == "--collections")
+            options.collections = true;
     }
-    vision::vision_window window(open_splitter, open_input_chrome, open_properties, open_settings, open_edit_form, open_tables, open_collections);
+    vision::vision_window window(options);
     return native::app::run(window);
 }

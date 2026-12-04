@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <array>
 #include <stdexcept>
+#include <string>
 namespace
 {
     // Inspect the actual mapped native popup row, not just the combo
@@ -147,11 +148,59 @@ namespace
         test_window()
             : app_wnd("Wayland native controls", 0, 0, 800, 600) {}
     };
+    // Mean brightness of the opaque pixels of the copy command icon.
+    double copy_icon_brightness() {
+        const auto icon = native::standard_icon(native::standard_icon_id::copy);
+        if (!icon) return -1;
+        double sum = 0;
+        int count = 0;
+        const std::size_t size = std::size_t(icon->w()) * std::size_t(icon->h());
+        for (std::size_t index = 0; index < size; ++index)
+            if (const native::rgba &pixel = icon->pixels()[index]; pixel.a > 128) {
+                sum += (pixel.r + pixel.g + pixel.b) / 3.0;
+                ++count;
+            }
+        return count ? sum / count : -1;
+    }
+
+    // Symbolic theme icons must take the theme's foreground at call time:
+    // dark ink on a light theme, light ink on a dark one. Full-colour theme
+    // artwork keeps its own colours and is not checked.
+    void check_icon_theme_ink() {
+        if (!native::standard_icon(native::standard_icon_id::copy))
+            throw std::runtime_error("the GTK theme provides no copy icon");
+        GtkIconTheme *theme = gtk_icon_theme_get_for_display(gdk_display_get_default());
+        const char *name = gtk_icon_theme_has_icon(theme, "edit-copy")
+            ? "edit-copy" : "edit-copy-symbolic";
+        GtkIconPaintable *paintable = gtk_icon_theme_lookup_icon(
+            theme, name, nullptr, 24, 1, GTK_TEXT_DIR_NONE, GtkIconLookupFlags(0));
+        const bool symbolic = paintable && gtk_icon_paintable_is_symbolic(paintable);
+        if (paintable) g_object_unref(paintable);
+        if (!symbolic) return;
+        GtkSettings *settings = gtk_settings_get_default();
+        gboolean previous = FALSE;
+        g_object_get(settings, "gtk-application-prefer-dark-theme", &previous, nullptr);
+        // GTK applies a theme change from its main loop, as it would arrive
+        // between two calls in an application.
+        const auto prefer_dark = [settings](gboolean dark) {
+            g_object_set(settings, "gtk-application-prefer-dark-theme", dark, nullptr);
+            while (g_main_context_iteration(nullptr, FALSE)) {}
+        };
+        prefer_dark(FALSE);
+        const double light = copy_icon_brightness();
+        prefer_dark(TRUE);
+        const double dark = copy_icon_brightness();
+        prefer_dark(previous);
+        if (!(light >= 0 && light < 110 && dark > 145))
+            throw std::runtime_error("symbolic command icons ignore the theme foreground: light=" +
+                                     std::to_string(light) + " dark=" + std::to_string(dark));
+    }
 } // namespace
 int program(int, char **) {
     using namespace native;
     using linux::wayland::state;
     try {
+        check_icon_theme_ink();
         test_window window;
         window.menu << "&Actions_ && Tools"
                     << (menu_items("&Run_ && Go\tCtrl+R"));

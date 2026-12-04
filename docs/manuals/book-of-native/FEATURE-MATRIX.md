@@ -56,6 +56,26 @@ re-posted its own step. Those backends keep draining newly posted work, so
 window events were starved. The test now advances on a 20 ms worker tick, and
 both runs then pass.
 
+### Follow-up review (2026-12-04)
+
+- **Standard icons follow the current appearance.** GTK and Windows cached
+  rendered icons for the life of the process. As a result, a light/dark theme
+  switch left them in the wrong ink. GTK now caches only the resolved
+  theme name and renders symbolic icons on each request, using the
+  foreground colour of a fresh label. Windows caches the coverage mask and
+  colourizes it with the current `COLOR_BTNTEXT`.
+  `native_wayland_runtime_tests` switches GTK's preferred theme and requires
+  dark ink on light and light ink on dark.
+- **Vision start-up options.** Seven positional booleans in the Vision window
+  constructor became one named `vision_start_options` value.
+- **Verification.** Every Linux Docker backend passed again with the same
+  counts as the table above. OPEN LOOK reported 51/51, which includes the
+  expected Settings failure. Windows and Haiku built, and macOS passed 37/37.
+  On `whiskey`, `native_window_api_tests`, `native_close_runtime_tests` and
+  `native_windows_runtime_tests` passed. On `echo`, the GTK icon-ink and
+  window API tests passed. A fresh olwm sweep of the other ten Window-menu
+  windows (open, click a 4×4 grid, olwm Quit) passed for all ten.
+
 ## Whole-library UAT catalogue and parity audit (2026-12-03)
 
 The [UAT catalogue](../../uat/README.md) now covers the complete public
