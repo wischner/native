@@ -95,11 +95,11 @@ Normal backend builds produce `libnative.a`, `src/vision` and `tools/rc/rc`
 images, compiler checks, locking, release packaging and test targets.
 
 The GTK/elementary, Windows, OPEN LOOK and Window Maker targets build their
-local SDK images automatically. OPEN LOOK uses `native-openlook-sdk:2` with
-menu spacing, button-caption and text-scroll fixes; Window Maker uses
-`native-wmaker-sdk:1` with WINGs lifetime and file-filter fixes. Rebuild through
+local SDK images automatically. OPEN LOOK uses `native-openlook-sdk:2`, based
+on SDK 1.5.0, with menu spacing, button-caption and text-scroll fixes. Window Maker
+uses `native-wmaker-sdk:1` with WINGs lifetime and file-filter fixes. Rebuild through
 these targets after SDK patch changes and restart sessions to load the result.
-GEM uses the published SDK 1.5.2 image; update its matching libraries, gemd and
+GEM uses the published SDK 1.7.0 image; update its matching libraries, gemd and
 clients together. No sibling GEM checkout is required.
 
 Linux image I/O uses libpng/libjpeg; Windows, Haiku and macOS use native codecs.

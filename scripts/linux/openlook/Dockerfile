@@ -1,6 +1,6 @@
 # Preserve the pinned SDK and desktop; give blank XView menu separators the
 # same half-button height as olwm desktop separators.
-FROM wischner/gcc-x86_64-linux-openlook@sha256:54aeff99c1f8f6a178a18311840d1fd20d0515db1cb629770e6fd1897e4d17a6
+FROM wischner/gcc-x86_64-linux-openlook@sha256:e89ab94b70ea33ecaae5442a13cc2e75d14296c09675cbb8a6349fbae7a6ee77
 COPY menu-spacing.patch button-caption.patch text-scroll-bounds.patch /tmp/
 RUN git init /usr/local/src/open-look \
     && cd /usr/local/src/open-look \

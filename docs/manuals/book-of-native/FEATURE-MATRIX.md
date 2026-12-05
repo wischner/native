@@ -9,6 +9,33 @@ A “PASS” in an earlier run is not a claim that every later revision is clean
 track outstanding diagnostics and manual acceptance. Superseded suite counts
 are retained only as evidence, not repeated in the front-door manuals.
 
+## GEM and OPEN LOOK SDK refresh (2026-12-05)
+
+Clean GCC Debug builds of Native, Vision, `native_rc` and all test executables
+pass with developer warnings and ASan/UBSan enabled. Both GEM transports use
+published SDK 1.7.0, GEM revision
+`432364e8f9ddf6760290dbedd8478447f58745a8`, image digest
+`sha256:b3e00d3bab34676e6cf5a753e5e29bb950dbea00d054d6619b6f2f207f12c032`.
+The local `native-openlook-sdk:2` now builds on SDK 1.5.0, image digest
+`sha256:e89ab94b70ea33ecaae5442a13cc2e75d14296c09675cbb8a6349fbae7a6ee77`.
+Its OpenLook v0.5.0 revision is unchanged; Native retains the menu-spacing,
+button-caption and text-scroll-bounds patches.
+
+| Target | Automated result |
+| --- | --- |
+| GEM direct | 40/40 CTests pass |
+| GEM via gemd | 40/41 on the first run; the viewer session passes separately after replacing the incorrectly supplied SDL dummy driver with X11 |
+| OPEN LOOK | 51/51 CTests pass under Xvfb, including the olwm/Xephyr session fixtures |
+
+The OPEN LOOK Settings Quit fixture remains an expected failure for the open
+COL-001 defect. Runtime suites use `ASAN_OPTIONS=detect_leaks=0`; allocation
+fixtures retain their own CTest sanitizer settings. The builds use
+`scripts/cmake/docker-build.cmake` with `--clean-first`, preserving the normal
+per-backend locking. Logs remain under `build/` as `gem-clean-rebuild.log`,
+`gemd-clean-rebuild.log`, `openlook-clean-rebuild.log`, the corresponding
+`*-sdk-ctest.log` files and `gemd-sdk-ctest-rerun.log`. These automated results
+do not replace interactive UAT.
+
 ## Collection close and message box regressions (2026-12-04)
 
 Two user findings are recorded in the

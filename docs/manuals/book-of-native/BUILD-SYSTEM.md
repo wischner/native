@@ -15,8 +15,8 @@ protocol-2 clients cannot use the new server. Native reports nonpositive
 menu installation results and preserves the preceding menu on rejection.
 
 Both GEMix build targets use the published `wischner/gcc-x86_64-gemix:latest`
-image. SDK `1.5.2` contains GEM revision
-`89fdb8b83d7fb61395a3779b9b5690b1c88ecce3`: headers and Rasta-backend
+image. SDK `1.7.0` contains GEM revision
+`432364e8f9ddf6760290dbedd8478447f58745a8`: headers and Rasta-backend
 libraries in `/usr/local` with `gemix-*` pkg-config files, plus `gemd`,
 `resgen`, the GEM resources, and the recorded revision in
 `/opt/gemix/share/metadata/gem.version`. Docker pulls the image on first use;
@@ -555,10 +555,10 @@ GDB through `scripts/linux/docker-debug.sh --session openlook-xephyr`.
 The `native-openlook-sdk:2` image supplies XView, OLGX,
 Xephyr, olwm, fonts, X utilities and GDB. No guest setup is required.
 
-`docker-openlook-sdk` builds this local image from the pinned SDK 1.4.0 base
+`docker-openlook-sdk` builds this local image from the pinned SDK 1.5.0 base
 and `scripts/linux/openlook/menu-spacing.patch`. Blank inactive menu rows use
 half the OLGX button height, matching desktop separators without lines.
-SDK 1.4.0 packages [OpenLook v0.5.0](https://github.com/retro-vault/open-look/releases/tag/v0.5.0),
+SDK 1.5.0 packages [OpenLook v0.5.0](https://github.com/retro-vault/open-look/releases/tag/v0.5.0),
 revision `4af207984537f7f895ca06616ef07c1d79236694`. Its development headers,
 libraries and `xview`/`olgx` pkg-config files remain under `/usr/openwin`;
 configuration lives in `/etc/openlook`. The pkg-config package versions

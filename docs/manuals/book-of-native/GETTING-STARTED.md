@@ -83,8 +83,8 @@ protocol-2 clients cannot use the new server. Native reports nonpositive
 menu installation results and preserves the preceding menu on rejection.
 
 Both GEMix build targets use the published `wischner/gcc-x86_64-gemix:latest`
-image. SDK `1.5.2` contains GEM revision
-`89fdb8b83d7fb61395a3779b9b5690b1c88ecce3`: headers and Rasta-backend
+image. SDK `1.7.0` contains GEM revision
+`432364e8f9ddf6760290dbedd8478447f58745a8`: headers and Rasta-backend
 libraries in `/usr/local` with `gemix-*` pkg-config files, plus `gemd`,
 `resgen`, the GEM resources, and the recorded revision in
 `/opt/gemix/share/metadata/gem.version`. Docker pulls the image on first use;
@@ -131,7 +131,7 @@ cmake --build build/cmake --target docker-openlook
 ```
 
 `docker-openlook` builds `native-openlook-sdk:2` first. It applies menu-spacing,
-button-caption and text-scroll-bounds patches over pinned SDK 1.4.0 /
+button-caption and text-scroll-bounds patches over pinned SDK 1.5.0 /
 OpenLook v0.5.0. Reconfiguration migrates stock `latest`, `1.4.0` and SDK 1
 image defaults; custom selections remain intact. Restart F5 or standalone
 sessions after rebuilding to load the matching XView, OLGX and olwm.

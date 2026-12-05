@@ -81,7 +81,7 @@ are not closed by that focused rerun. Native item teardown also has separate
 table close/reopen evidence in the UAT reports.
 
 The current build, F5 and standalone paths use `native-openlook-sdk:2`, based
-on SDK 1.4.0 / OpenLook v0.5.0 with repository patches. See
+on SDK 1.5.0 / OpenLook v0.5.0 with repository patches. See
 [the dated matrix run](../manuals/book-of-native/FEATURE-MATRIX.md#open-look-sdk-140-upgrade-2026-11-24)
 for the original comparison and sanitizer settings.
 

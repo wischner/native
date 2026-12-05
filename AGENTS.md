@@ -207,8 +207,8 @@ strips to meet the bottom border without a gutter or extra corner strokes.
 Existing development installations must pull the updated image and rebuild.
 
 Both GEMix build targets use the published `wischner/gcc-x86_64-gemix:latest`
-image. SDK `1.5.2` contains GEM revision
-`89fdb8b83d7fb61395a3779b9b5690b1c88ecce3`: headers and Rasta-backend
+image. SDK `1.7.0` contains GEM revision
+`432364e8f9ddf6760290dbedd8478447f58745a8`: headers and Rasta-backend
 libraries in `/usr/local` with `gemix-*` pkg-config files, plus `gemd`,
 `resgen`, the GEM resources, and the recorded revision in
 `/opt/gemix/share/metadata/gem.version`. Docker pulls the image on first use;
@@ -296,8 +296,8 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
   `native-openlook-sdk:2` image and its `openlook-xephyr`
   helper, which supplies Xephyr and olwm. No Tribblix VM is required.
 - `docker-openlook` depends on `docker-openlook-sdk`, which builds the pinned
-  SDK 1.4.0 base plus `scripts/linux/openlook/menu-spacing.patch`. Blank inactive
-  popup items occupy half an OLGX button, matching olwm. SDK 1.4.0 contains
+  SDK 1.5.0 base plus `scripts/linux/openlook/menu-spacing.patch`. Blank inactive
+  popup items occupy half an OLGX button, matching olwm. SDK 1.5.0 contains
   OpenLook v0.5.0, revision
   `4af207984537f7f895ca06616ef07c1d79236694`. Keep builds, F5 and standalone
   launches on this SDK. CMake migrates the stock `latest`, `1.4.0` and local SDK `:1` defaults while
