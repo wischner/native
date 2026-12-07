@@ -736,6 +736,17 @@ and six-pixel outer spacing. The framed `PANEL_LIST` indents page labels;
 section rows use a bold native font and inactive appearance. Editable combo
 notifications synchronize their complete text and native choice-menu
 selection after XView finishes its edit, preserving the native caret.
+Editable combo text items carry a private callback association to their
+portable control and install the shared Panel keyboard handler, including
+inside picker Panels that contain no standalone text editor. Tab and
+Shift+Tab therefore traverse from the actual caret; editable-combo focus
+selects the text rather than the abbreviated-menu arrow. Picker inner combos
+retain order zero and use the enclosing picker's stop when traversing.
+These callback associations are cleared before text replacement/destruction.
+An editable combo’s abbreviated-menu item owns its attached `PANEL_ITEM_MENU`.
+Replacing or destroying the item lets XView release that menu; Native does
+not queue a second menu destruction. An unattached menu from failed item
+creation is released explicitly.
 
 OPEN LOOK dates use the same text/abbreviated-menu field with `DD.MM.YYYY`
 text and a popup built from native Panel buttons and labels. Unavailable days
@@ -794,7 +805,11 @@ OPEN LOOK search/list spacing uses the actual native search item rectangle,
 with a six-pixel gap matching the outside margins. Date/time fields measure
 their native value font and reserve a character of space on each side before
 the arrow. Time stepping reads the chosen native text component and restores
-its caret and primary selection after geometry/value updates. The pinned XView
+its caret and primary selection after geometry/value updates. The two internal
+time-step Panel buttons explicitly disable `PANEL_ACCEPT_KEYSTROKE`; they
+remain mouse actions, outside native traversal, without a focus arrow during
+press or release. The editor retains the caret. Both image buttons use equal
+native dimensions and mirrored two-row arrow glyphs. The pinned XView
 SDK has no public PANEL_TEXT insertion-position property or pixel-height
 PANEL_LIST viewport property, so this private
 adapter uses its native text/list-state headers; the C-only operation named

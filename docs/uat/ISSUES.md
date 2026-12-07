@@ -33,8 +33,15 @@ and the reproduction record.
 
 | Issue | Scenario | Backends | Defect and implementation | Acceptance |
 | --- | --- | --- | --- | --- |
-| COL-001 | UAT-COL-005, UAT-APP-010 | OPEN LOOK | olwm Quit leaves a used window on screen: its controls are removed, but the empty frame and title stay. Reported on the collection window. Reproduced on **Settings and Pickers**: click the empty part of the navigator list, then the page, then Quit. XView warns "Notifier error: Unknown client" and "invalid object (not a pointer), xv_get". A sweep of all eleven Window-menu windows reproduced it only on Settings. Left unfixed by request. `native_openlook_settings_quit_tests` reproduces it and is registered as an expected failure. `native_openlook_session_tests` and `native_owned_close_runtime_tests` guard the other paths. | Open — reproduced |
+| COL-001 | UAT-COL-005, UAT-APP-010, UAT-SET-003 | OPEN LOOK | olwm Quit removed controls but left an empty frame. Reported on Collections and reproduced on Settings and Pickers, including calendar open/close followed by time stepping. Frame teardown now detaches XView’s shared focus indicator before destroying children; combo items release their attached menus without a second destruction. Settings and picker session regressions require complete closure, a surviving owner and no stale-resource warnings; the Settings test is no longer an expected failure. See the [fix report](runs/2026-12-07-pickers-close.md). | Awaiting UAT |
 | CHROME-001 | UAT-CHROME-004 | Macintosh | The three-button message froze the program: the synchronous sheet wait ran the run loop without dispatching AppKit events, so clicks and keys never reached the alert. It now dequeues and sends events while waiting. `native_mac_runtime_tests` answers the alert with real clicks. | Awaiting UAT |
+
+## Reported 2026-12-07
+
+| Issue | Scenario | Backends | Defect and implementation | Acceptance |
+| --- | --- | --- | --- | --- |
+| SET-001 | UAT-SET-003, UAT-SET-004 | OPEN LOOK | User reports focus arrows on both time-step buttons and unequal arrow sizes. Internal raw XView buttons bypassed the ordinary button tab-order binding; they now explicitly disable keyboard acceptance. The captured fixture shows equal mirrored step glyphs; native pixel regression covers both glyphs across sizing and seconds changes. | Awaiting UAT |
+| CTL-001 | UAT-CTL-006, UAT-SET-004 | OPEN LOOK | Vision edit form did not cycle through its tab order. Editable combos targeted their menu arrow, picker inner combos were rejected at zero order, and companion text items lacked shared keyboard routing. The adapter now focuses native text and routes traversal through the owning combo/picker, preserving zero-order inner fields and mouse-only arrows. `native_openlook_form_tests` exercises the actual Vision form with XTest input. | Awaiting UAT |
 
 ## File and folder audit
 

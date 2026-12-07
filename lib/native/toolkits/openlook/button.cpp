@@ -1,5 +1,6 @@
 //
 // Implements the portable button with the native XView Panel button.
+// The SDK routes command captions through OLGX's centered renderer.
 //
 // MIT License (see: LICENSE)
 // Copyright (C) 2026 Tomaz Stih
@@ -35,6 +36,7 @@ namespace native
                 "OpenLook/XView: missing button binding.");
         }
         xv_set(item, PANEL_LABEL_STRING, _text.c_str(), nullptr);
+        linux::openlook::fit_item_width(item, _bounds.d.w);
     }
 
     void button::create_native() {

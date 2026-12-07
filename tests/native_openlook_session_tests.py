@@ -27,11 +27,16 @@ SCENARIOS = {
     # Select an icon, disclose Colors, select a tree leaf.
     "collections": ("--collections", "Vision Collection Controls",
                     [(0.196, 0.212), (0.041, 0.822), (0.632, 0.202)]),
-    # Click the empty part of the navigator list, then the page. This
-    # reproduces COL-001: olwm Quit then removes the controls but leaves the
-    # frame on screen.
+    # COL-001: navigator focus followed by editor focus must not leave
+    # XView's shared focus indicator attached to a retiring panel.
     "settings": ("--settings", "Vision Settings and Pickers",
                  [(0.15, 0.6), (0.4, 0.6)]),
+    # User sequence: Dates, open/close calendar, Time, increment, Quit.
+    # Coordinates are fractions of the fixed 760x430 Vision client.
+    "pickers": ("--settings", "Vision Settings and Pickers",
+                [(45 / 760, 99 / 430), (308 / 760, 124 / 430),
+                 (308 / 760, 124 / 430), (45 / 760, 117 / 430),
+                 (273 / 760, 115 / 430)]),
 }
 # olwm opens the window menu with its default item (Close) under the
 # pointer; Quit is the last item, 132 pixels below.
@@ -110,9 +115,13 @@ def main():
                              desk.count(MAIN) == 1, 40):
             raise AssertionError(f"Vision did not open its main window and {window}")
         x, y, w, h = desk.geometry(window)
-        for fx, fy in clicks:
+        for index, (fx, fy) in enumerate(clicks):
             desk.pointer("click", int(x + fx * w), int(y + fy * h))
             time.sleep(0.8)
+            if scenario == "pickers":
+                subprocess.run(["xwd", "-root", "-silent", "-out",
+                                str(artifacts / f"step-{index + 1}.xwd")],
+                               env=desk.nested, check=True, timeout=10)
         time.sleep(3)
 
         desk.olwm_quit(window)
@@ -144,6 +153,9 @@ def main():
     output = log_path.read_text(errors="replace")
     if failure is None and "AddressSanitizer" in output:
         failure = "AddressSanitizer reported an error"
+    if failure is None and any(message in output for message in (
+            "Notifier error: Unknown client", "invalid object (not a pointer)")):
+        failure = "XView reported a stale resource during teardown"
     if failure:
         print(f"OPEN LOOK {scenario} Quit failed: {failure}", file=sys.stderr)
         print(output[-4000:], file=sys.stderr)

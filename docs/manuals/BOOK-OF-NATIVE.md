@@ -56,9 +56,16 @@ The [backend issue register](../notes/BACKEND-OPEN-ISSUES.md) tracks unresolved
 diagnostics and capability limits. The December 3
 [whole-library audit](book-of-native/FEATURE-MATRIX.md#whole-library-uat-catalogue-and-parity-audit-2026-12-03)
 and its December 4 follow-up record successful builds on every target and
-passing automated suites; the only expected failure reproduces the open
-OPEN LOOK window Quit defect. Historical failures need their own reruns
-before they are treated as fixed.
+passing automated suites. The OPEN LOOK window Quit defect reproduced there
+has a [December 7 fix](../uat/runs/2026-12-07-pickers-close.md), with ordinary
+passing Settings and picker regressions; user desktop acceptance remains
+pending. Historical failures need their own reruns before they are treated
+as fixed.
+
+The December 7 [OPEN LOOK SDK refresh](book-of-native/FEATURE-MATRIX.md#open-look-aligned-command-captions-2026-12-07)
+uses SDK 1.7.0's aligned-button renderer. Caption pixel checks and all 52 CTest
+cases have passing results under the documented runtime/allocation settings;
+the dated record distinguishes unsuppressed exit leaks from behavior checks.
 
 [UAT](../uat/README.md) is a separate manual acceptance phase. Table/header
 retests and file-dialog visual checks remain pending where recorded; compiling

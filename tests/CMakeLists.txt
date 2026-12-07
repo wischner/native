@@ -61,7 +61,8 @@ if(UNIX AND TOOLKIT STREQUAL "OPENLOOK")
     add_test(NAME native_openlook_table_lifecycle_tests COMMAND native_openlook_table_lifecycle_tests)
     set_tests_properties(native_openlook_table_lifecycle_tests PROPERTIES TIMEOUT 15)
     add_executable(native_openlook_runtime_tests native_openlook_runtime_tests.cpp native_openlook_control_checks.cpp
-        native_openlook_desktop_checks.cpp native_openlook_file_dialog_checks.cpp)
+        native_openlook_desktop_checks.cpp native_openlook_file_dialog_checks.cpp
+        native_openlook_form_checks.cpp ${PROJECT_SOURCE_DIR}/src/vision_edit_form.cpp)
     target_include_directories(native_openlook_runtime_tests PRIVATE
         $<TARGET_PROPERTY:native,INCLUDE_DIRECTORIES>)
     target_link_libraries(native_openlook_runtime_tests PRIVATE
@@ -72,12 +73,18 @@ if(UNIX AND TOOLKIT STREQUAL "OPENLOOK")
         COMMAND native_openlook_runtime_tests --selection-only)
     add_test(NAME native_openlook_split_tests
         COMMAND native_openlook_runtime_tests --split-layout)
+    add_test(NAME native_openlook_focus_handoff_tests
+        COMMAND native_openlook_runtime_tests --focus-handoff)
+    add_test(NAME native_openlook_form_tests
+        COMMAND native_openlook_runtime_tests --edit-form)
     add_test(NAME native_openlook_desktop_tests
         COMMAND native_openlook_runtime_tests --desktop-controls)
     add_test(NAME native_openlook_canvas_scrollbar_tests
         COMMAND native_openlook_runtime_tests --canvas-scrollbars)
     set_tests_properties(native_openlook_runtime_tests native_openlook_file_dialog_tests native_openlook_split_tests
-        native_openlook_desktop_tests native_openlook_selection_tests
+        native_openlook_desktop_tests native_openlook_focus_handoff_tests
+        native_openlook_form_tests
+        native_openlook_selection_tests
         native_openlook_canvas_scrollbar_tests
         PROPERTIES TIMEOUT 30)
     # UAT-COL-005 in the real olwm/Xephyr session: Vision's collection window
@@ -96,17 +103,20 @@ if(UNIX AND TOOLKIT STREQUAL "OPENLOOK")
                 $<TARGET_FILE:native_x_input_driver> $<TARGET_FILE:vision>
                 ${CMAKE_CURRENT_BINARY_DIR}/openlook-session)
         set_tests_properties(native_openlook_session_tests PROPERTIES TIMEOUT 120)
-        # COL-001 is open and deliberately unfixed: after a click in the
-        # settings navigator list and then the page, olwm Quit leaves the
-        # empty frame on screen. The test reproduces it, so it is expected to
-        # fail; when it starts passing, remove WILL_FAIL and close COL-001.
+        # COL-001: retire the frame's focus indicator before its focused
+        # panels/editors, including after calendar and time-step input.
         add_test(NAME native_openlook_settings_quit_tests
             COMMAND ${NATIVE_XVFB_RUN} -a -s "-screen 0 1100x820x24" ${NATIVE_PYTHON}
                 ${CMAKE_CURRENT_SOURCE_DIR}/native_openlook_session_tests.py
                 $<TARGET_FILE:native_x_input_driver> $<TARGET_FILE:vision>
                 ${CMAKE_CURRENT_BINARY_DIR}/openlook-settings-session settings)
-        set_tests_properties(native_openlook_settings_quit_tests PROPERTIES
-            TIMEOUT 120 WILL_FAIL TRUE)
+        add_test(NAME native_openlook_pickers_quit_tests
+            COMMAND ${NATIVE_XVFB_RUN} -a -s "-screen 0 1100x820x24" ${NATIVE_PYTHON}
+                ${CMAKE_CURRENT_SOURCE_DIR}/native_openlook_session_tests.py
+                $<TARGET_FILE:native_x_input_driver> $<TARGET_FILE:vision>
+                ${CMAKE_CURRENT_BINARY_DIR}/openlook-pickers-session pickers)
+        set_tests_properties(native_openlook_settings_quit_tests
+            native_openlook_pickers_quit_tests PROPERTIES TIMEOUT 120)
     endif()
 endif()
 

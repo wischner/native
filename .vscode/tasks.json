@@ -118,7 +118,7 @@
         },
         {
             "label": "CMake Build Debug (Docker OpenLook)",
-            "detail": "Build with OpenLook v0.5.0 in Docker SDK 1.5.0 with Native patches.",
+            "detail": "Build with OpenLook Docker SDK 1.7.0 and native centered-button support.",
             "type": "shell",
             "command": "cmake",
             "args": [

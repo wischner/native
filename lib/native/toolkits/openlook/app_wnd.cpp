@@ -397,7 +397,7 @@ namespace
         if (auto *state = linux::openlook::window_bindings.object_from_handle(owner);
             state && window == state->paint_window) {
             auto item = static_cast<Panel_item>(xv_get(state->content, PANEL_CARET_ITEM));
-            if (auto *control = linux::openlook::wnd_bindings.object_from_handle(item))
+            if (auto *control = linux::openlook::panel_item_owner(item))
                 receiver = control;
         }
         if (XEvent *raw = event_xevent(event);
@@ -831,8 +831,17 @@ namespace native
         if (state) {
             if (state->paint_window)
                 xv_set(state->paint_window, WIN_CLIENT_DATA, nullptr, nullptr);
-            if (state->frame)
+            if (state->frame) {
                 xv_set(state->frame, WIN_CLIENT_DATA, nullptr, nullptr);
+                // XView reparents its shared focus arrow into the last
+                // active Panel. Detach it before retiring children:
+                // panel_destroy otherwise traverses FRAME_NEXT_PANE
+                // through a focus target that may already be destroyed.
+                const auto indicator = xv_get(state->frame, FRAME_FOCUS_WIN);
+                if (indicator)
+                    xv_set(indicator, XV_SHOW, FALSE,
+                           WIN_PARENT, state->frame, nullptr);
+            }
         }
 
         // XView does not order separately queued safe destruction by

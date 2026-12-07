@@ -12,8 +12,11 @@
 
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
+#include <xview/font.h>
 #include <xview/rectlist.h>
+#include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
 #include <stdexcept>
 #include <thread>
@@ -26,6 +29,8 @@ void check_openlook_file_dialogs(native::app_wnd &owner);
 void check_openlook_controls(native::app_wnd &owner);
 void check_openlook_canvas_scrollbars(native::app_wnd &owner);
 void check_openlook_desktop(native::app_wnd &owner);
+void check_openlook_focus_handoff(native::app_wnd &owner);
+void check_openlook_form(native::app_wnd &owner);
 
 namespace
 {
@@ -318,6 +323,69 @@ namespace
         }
     }
 
+    // Subtract an empty native face to isolate caption pixels from its
+    // border, then check centering after width and live-label changes.
+    void check_button_caption(native::button &button) {
+        const auto item = peer(button);
+        const auto capture = [item] {
+            panel_paint(item, PANEL_CLEAR);
+            XSync(ol::cached_display, False);
+            const auto window = xv_get(
+                xv_get(item, XV_OWNER), XV_XID);
+            const int width = xv_get(item, XV_WIDTH);
+            const int height = xv_get(item, XV_HEIGHT);
+            XImage *image = XGetImage(ol::cached_display, window,
+                xv_get(item, XV_X), xv_get(item, XV_Y), width, height,
+                AllPlanes, ZPixmap);
+            expect(image != nullptr, "read native button pixels");
+            std::vector<unsigned long> result;
+            for (int y = 0; y < height; ++y)
+                for (int x = 0; x < width; ++x)
+                    result.push_back(XGetPixel(image, x, y));
+            XDestroyImage(image);
+            return result;
+        };
+        const auto font = xv_get(item, PANEL_LABEL_FONT);
+        auto *info = reinterpret_cast<XFontStruct *>(xv_get(font, FONT_INFO));
+        expect(info != nullptr, "native button label font exists");
+        for (const int width : {120, 200}) {
+            button.set_dimensions(native::size(width, 90));
+            for (const std::string text : {"HHH", "HHHHHHH"}) {
+                button.set_text("");
+                const auto empty = capture();
+                button.set_text(text);
+                const auto labeled = capture();
+                expect(empty.size() == labeled.size() &&
+                           static_cast<int>(xv_get(item, XV_WIDTH)) == width,
+                       "caption replacement preserves allocated button width");
+                const int height = xv_get(item, XV_HEIGHT);
+                int left = width, right = -1, top = height, bottom = -1;
+                for (int y = 0; y < height; ++y) {
+                    for (int x = 0; x < width; ++x) {
+                        if (empty[y * width + x] == labeled[y * width + x])
+                            continue;
+                        left = std::min(left, x);
+                        right = std::max(right, x);
+                        top = std::min(top, y);
+                        bottom = std::max(bottom, y);
+                    }
+                }
+                expect(right >= left && std::abs(left + right + 1 - width) <= 3,
+                       "native command caption is horizontally centered");
+                int direction, ascent, descent;
+                XCharStruct ink{};
+                XTextExtents(info, text.c_str(), text.size(),
+                    &direction, &ascent, &descent, &ink);
+                const int baseline = 2 + info->ascent + std::max(0,
+                    (height - 4 - info->ascent - info->descent) / 2);
+                expect(top == baseline - ink.ascent &&
+                           bottom == baseline + ink.descent - 1,
+                       "native command caption is vertically centered");
+            }
+        }
+        button.set_text("Activate");
+    }
+
     void checks(native::app_wnd &root) {
         const int before = paint_count;
         for (int index = 0; index < 20; ++index)
@@ -351,6 +419,7 @@ namespace
         expect(static_cast<int>(xv_get(peer(button), XV_WIDTH)) == 200 &&
                    static_cast<int>(xv_get(peer(button), XV_HEIGHT)) == height,
                "native button width changes, native height stays intrinsic");
+        check_button_caption(button);
 
         auto *window = ol::window_state(&root);
         auto repaint = reinterpret_cast<void (*)(Panel, Xv_Window, Rectlist *)>(
@@ -463,6 +532,8 @@ int program(int argc, char **argv) {
     const bool files_only = argc > 1 && std::string(argv[1]) == "--file-dialogs";
     const bool selection_only = argc > 1 && std::string(argv[1]) == "--selection-only";
     const bool split_only = argc > 1 && std::string(argv[1]) == "--split-layout";
+    const bool form_only = argc > 1 && std::string(argv[1]) == "--edit-form";
+    const bool focus_only = argc > 1 && std::string(argv[1]) == "--focus-handoff";
     const bool desktop_only = argc > 1 && std::string(argv[1]) == "--desktop-controls";
     const bool canvas_only = argc > 1 && std::string(argv[1]) == "--canvas-scrollbars";
     native::app_wnd root("OPEN LOOK peer regressions", 20, 20, 660, 480);
@@ -474,14 +545,18 @@ int program(int argc, char **argv) {
         return true;
     });
     root.on_wnd_create.connect([&root, split_only, desktop_only, selection_only,
-                                canvas_only, files_only] {
+                                canvas_only, files_only, focus_only, form_only] {
         native::app::post([&root, split_only, desktop_only, selection_only,
-                           canvas_only, files_only] {
+                           canvas_only, files_only, focus_only, form_only] {
             try {
                 if (files_only)
                     check_openlook_file_dialogs(root);
                 else if (selection_only)
                     check_selection_only_tabs(root);
+                else if (form_only)
+                    check_openlook_form(root);
+                else if (focus_only)
+                    check_openlook_focus_handoff(root);
                 else if (desktop_only)
                     check_openlook_desktop(root);
                 else if (split_only)

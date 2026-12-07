@@ -1,11 +1,11 @@
-# Preserve the pinned SDK and desktop; give blank XView menu separators the
-# same half-button height as olwm desktop separators.
-FROM wischner/gcc-x86_64-linux-openlook@sha256:e89ab94b70ea33ecaae5442a13cc2e75d14296c09675cbb8a6349fbae7a6ee77
+# SDK 1.7.0 supplies aligned OLGX buttons. Keep XView command captions,
+# menu spacing and narrow text fields consistent with Native's desktop.
+FROM wischner/gcc-x86_64-linux-openlook@sha256:4498bd2e180ba8425570266dbda9dc0740aafdc3ee0867c181bf01739d9da845
 COPY menu-spacing.patch button-caption.patch text-scroll-bounds.patch /tmp/
 RUN git init /usr/local/src/open-look \
     && cd /usr/local/src/open-look \
     && git remote add origin https://github.com/retro-vault/open-look.git \
-    && git fetch --depth 1 origin 4af207984537f7f895ca06616ef07c1d79236694 \
+    && git fetch --depth 1 origin ae905ff0ac711ffa2597107a89a768a58aa39830 \
     && git checkout --detach FETCH_HEAD \
     && patch -p1 < /tmp/menu-spacing.patch \
     && patch -p1 < /tmp/button-caption.patch \

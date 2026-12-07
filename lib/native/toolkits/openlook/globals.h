@@ -34,6 +34,13 @@ namespace linux::openlook
     // Bind native Panel keyboard eligibility to an explicit tab order.
     void bind_tab_focus(native::wnd &control);
 
+    // Resolve ordinary items and companion text fields to their control.
+    native::wnd *panel_item_owner(Panel_item item);
+
+    // Bind a companion text item and install the shared Panel key handler.
+    // Passing null clears its callback association before destruction.
+    void bind_panel_text(Panel_item item, native::wnd *owner);
+
     // Preserve native mouse behavior without unordered focus indicators.
     void dispatch_panel_item(Panel_item item, Event *event);
 

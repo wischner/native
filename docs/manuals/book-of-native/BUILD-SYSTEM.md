@@ -164,7 +164,7 @@ The images are:
 - `wischner/gcc-x86_64-gemix:latest`
 - `wischner/gcc-x86_64-linux-sdl`
 - `wischner/gcc-x86_64-linux-motif`
-- `native-openlook-sdk:2`
+- `native-openlook-sdk:3`
 - `native-wmaker-sdk:1`
 - `native-windows-winui-sdk:24.04` (local `docker-win-sdk` dependency)
 - `wischner/gcc-x86_64-haiku`
@@ -210,11 +210,13 @@ executables:
 | `native_mac_runtime_tests` | Stock AppKit painting, all 16 native button bezel masks and borderless corner removal, 16–48 px toolbar highlight bounds on both axes, selected Vision navigation icon contrast, retained-view shutdown guards, text/split hover cursors, ruler motion, three-button owner-sheet alerts answered with real posted clicks, composed property-dialog toolbars, native button/check/radio/toolbar theme parity in light/dark and disabled states, derived button hook, native cells and image pixels, upright alpha-blended image text, group disclosure, icon selection, accordion scrollbar ownership, split pane geometry and minimums, all tab placements/resizing, million-row native grids, viewport state and light/dark row contrast | macOS login session on remote `mike` |
 | `native_motif_runtime_tests` | Pre-show graphics, editor focus/input isolation, native list metrics, accordion scrollbar containment, tree alignment, both table modes and native scrollbar dragging, grid pixels and continuous multi-selection, property foregrounds and native/custom combo and checkbox-indicator pixel parity, checkbox label alignment, settings margins/indentation, bounded repainting, code contrast, sash and divider dragging | Motif display; Docker Xvfb and the CDE Xephyr session |
 | `native_openlook_property_tests` | Repeated text/choice/check replacement, native editor pixels after deferred cleanup and exposure, one-pixel row clipping and exact-fit last rows | OPEN LOOK display; Docker Xvfb/olwm or Xephyr/olwm |
-| `native_openlook_runtime_tests` | Selection-only tab creation, selection, resizing, repopulation and recreation (also isolated as `native_openlook_selection_tests`); real XTest table modifiers and code-editor arrows/Tab/Escape, combo choice-menu synchronization, dot dates/colon times, native picker popup lifecycle, labeled search, nested page coordinates and preserved native editor pixels during background damage; radio exclusion, intrinsic button height, identical partial-expose pixels, keyboard focus/text/completion, pre-show chrome construction, pane/list resizing and repeated modal/modeless teardown | OPEN LOOK display with XTest; Docker Xvfb/olwm or Xephyr/olwm |
+| `native_openlook_runtime_tests` | Selection-only tab creation, selection, resizing, repopulation and recreation (also isolated as `native_openlook_selection_tests`); real XTest table modifiers and code-editor arrows/Tab/Escape, combo choice-menu synchronization, dot dates/colon times, native picker popup lifecycle, time-step focus exclusion during real press/release, equal rendered arrow masks through height/seconds changes, labeled search, nested page coordinates and preserved native editor pixels during background damage; radio exclusion, centered command captions after resizing and text replacement, intrinsic button height, identical partial-expose pixels, keyboard focus/text/completion, pre-show chrome construction, pane/list resizing and repeated modal/modeless teardown | OPEN LOOK display with XTest; Docker Xvfb/olwm or Xephyr/olwm |
 | `native_windows_runtime_tests` | Real Win32 styles and custom-draw defaults, keyboard/clipboard, splitter dragging, paint clipping/resource lifetime, independent modeless stacking and modal exclusion, grouped/virtual grid pixels and scrolling, four-edge tabs and short vertical label sizing, status-strip resize clipping and hit-testing | Windows VM |
 | `native_motif_split_tests` | Nested collection panes, collection-owned scrollbars, native sash position and resolved geometry through resizing, orientation, ratios and minimum-size clamping; reuses the Motif runtime executable | Motif display; Docker CDE Xephyr |
 | `native_openlook_split_tests` | Frame-owned nested collection positions through resizing/orientation/ratio changes and multiline native editor focus; reuses the OPEN LOOK runtime executable | OPEN LOOK display; Docker Xephyr/olwm |
-| `native_openlook_desktop_tests` | Initial owned-dialog focus by eligible tab order on opening/reopening, preserved focus when raised, actual Panel caret traversal and Enter delivery, zero-order toolbar/menu focus exclusion, live tab-order changes, centered choice-stack rectangles after resizing/item replacement, and inactive menu spacer rows; reuses the OPEN LOOK runtime executable | OPEN LOOK display; Docker Xvfb/olwm |
+| `native_openlook_form_tests` | Actual Vision edit form with server-delivered XTest Tab/Shift+Tab, native X focus/caret checks through multiline Notes, editable City and date/time pickers, skipped zero-order fields, optional-field inclusion, native City typing and repeated wrapping at both ends | OPEN LOOK display; Docker Xvfb |
+| `native_openlook_focus_handoff_tests` | Explicit table-to-panel focus retains the requested checkbox or button after native focus notifications; reuses the OPEN LOOK runtime executable | OPEN LOOK display; Docker Xvfb/olwm |
+| `native_openlook_desktop_tests` | Initial owned-dialog focus by eligible tab order on opening/reopening, preserved focus when raised, actual Panel caret traversal and Enter delivery, zero-order defaults, Tab/Shift+Tab exclusion and absent button/check focus arrows during mouse press/release, menu focus exclusion, live tab-order changes, centered choice-stack rectangles after resizing/item replacement, and inactive menu spacer rows; reuses the OPEN LOOK runtime executable | OPEN LOOK display; Docker Xvfb/olwm |
 | `native_openlook_canvas_scrollbar_tests` | Canvas-owned XView Scrollbars: created only for an overflowing axis, viewport excluding the scrollbar and leaving the corner free, silent programmatic scrolling that moves the elevator, one unit per theme line, and native scrollbar requests that scroll and notify; reuses the OPEN LOOK runtime executable | OPEN LOOK display; Docker Xvfb/olwm |
 | `native_window_api_tests` | Eager resize/dither order, alpha and validation (`--image-filters` isolates them); backend-neutral window, control, layout, and model contracts, including cached window icons and aspect-preserving icon fitting; no control windows, but Haiku initializes an app-server connection for fonts and themes; `--filesystem` isolates special folders/icons, including the Haiku settings directory | Every hosted build |
 | `native_image_filter_tests` | Isolated `--image-filters` mode of the window/API runner: left-to-right order, source preservation, pixel dimensions, alpha-aware edge sampling, ordered dithering and invalid arguments | Every hosted build; no display needed |
@@ -244,7 +246,8 @@ executables:
 | `native_gemix_chrome_tests` | Runtime fixture in `--chrome-only` mode: client dimensions, full-width status, all four toolbar inward borders and masks, virtual-table header bottom rules, expanded/collapsed group joins, selected tab joins and splitter grip pixels. `NATIVE_GEM_PLAIN_FRAME=1` also requires the SDK 1.5.2 one-pixel compact frame with no gutter or extra corner strokes | GEMix direct and proxy; private Rasta framebuffer |
 | `native_gemix_color_tests` | Runtime fixture in `--bgra-only` mode: exact BGRA colours, image alpha, subsequent lines/text, clipping, partial repaint, native-window occlusion, move/resize, immediate drawing and overlay slot reuse | GEMix direct and proxy; private Rasta framebuffer |
 | `native_openlook_session_tests` | Real Vision in the `openlook-xephyr` session: opens `--collections`, uses it, closes it through olwm's window-menu **Quit** and requires the whole window gone, the owner alive and a clean exit after the main window's Quit (UAT-COL-005). `native_x_input_driver` injects XTest input on the parent display because olwm grabs the session while its menu is up | OPEN LOOK SDK image: Xvfb, Xephyr, olwm, XTest runtime and Python 3; saves `tests/openlook-session/` |
-| `native_openlook_settings_quit_tests` | The same session script with the `settings` scenario: `vision --settings`, a click in the navigator list's empty area, then on the page, then olwm Quit. It reproduces the open COL-001 defect, so it is registered with `WILL_FAIL`. When it starts passing, remove that property and close the issue | As above; saves `tests/openlook-settings-session/` |
+| `native_openlook_settings_quit_tests` | The same session script with the `settings` scenario: `vision --settings`, a click in the navigator list’s empty area, then on the page, then olwm Quit. Requires the complete frame gone, the owner alive, clean exit and no stale XView resource warnings (COL-001) | As above; saves `tests/openlook-settings-session/` |
+| `native_openlook_pickers_quit_tests` | Opens Dates, opens/closes the calendar, switches to Time, presses Up and uses olwm Quit. Requires complete frame closure, a surviving owner and no stale-resource warnings; captures each input step (UAT-SET-003, COL-001) | As above; saves `tests/openlook-pickers-session/` |
 | `native_gemix_session_tests` | Real viewer screenshot checks for AES menus/title/edges and Native content; WM close with live GDB/MI stdin, owned process shutdown, command exit status and clean MI stdout | GEMix proxy; Python 3, Xvfb, Xlib, ImageMagick and GDB from the pinned Docker image; saves `tests/rasta-desktop.png` in the backend build tree |
 | `native_gemix_input_tests` | Actual Rasta packets through `app::run`: rapid focus clicks, typing/clipboard, forward/reverse form wrap and old-focus repaint, Space check/button activation, matching GEM form field/picker/button heights with compact property/toolbar geometry retained, picker arrow/Enter/calendar navigation and one-pixel frame checks, editable combo visible-text synchronization and mouse/F4/Alt+Down opening and arrow/Enter/Escape/Tab handling, SDK file/save/folder/alert acceptance and restored owner input, fresh combo/tab-list input, calendar activation/toggling, selected time components and square-arrow pixels, framed embedded fields, navigator spacing, final property rules, stippled modal-owner text, actual splitter cursor bitmap restoration, collection scrolling/capture, property editing, and toolbar activation/recreation | GEMix direct and proxy; private framebuffer and UDP viewer endpoint, no graphical viewer required |
 | `native_x11_runtime_tests` | Visible single-line/search glyph pixels, real copy/paste, typed-match popup checkmarks, six-pixel labeled-search/navigation spacing, real calendar selection and holiday disabling, equal time arrows and selected-component steps, nested-grid shrink allocation queries, group-bottom pixels, pre-show graphics, real Ctrl/Shift table selection, native text replacement and Enter commits, full-row selection, grow/shrink layout, idle repaint counts, collection/table edges, bottom rows, bordered full-width combo menus with hover/selection, four open tab joins, individual menu borders without a full-width rule, teardown, centered message buttons/shells with edge and hidden-owner placement, server modal grabs, all three native file/folder panels, live bordered-pane drag, and window-icon publication, replacement and clearing through `_NET_WM_ICON` and `WM_HINTS` | X11; X server (including private Xvfb) and the image's XTest runtime |
@@ -552,14 +555,15 @@ tools and are not referenced by any F5 configuration or task.
 Select **Linux OPEN LOOK, Xephyr**. F5 builds the
 `docker-openlook` target into `build/linux-openlook/` and runs the image's
 GDB through `scripts/linux/docker-debug.sh --session openlook-xephyr`.
-The `native-openlook-sdk:2` image supplies XView, OLGX,
+The `native-openlook-sdk:3` image supplies XView, OLGX,
 Xephyr, olwm, fonts, X utilities and GDB. No guest setup is required.
 
-`docker-openlook-sdk` builds this local image from the pinned SDK 1.5.0 base
+`docker-openlook-sdk` builds this local image from the pinned SDK 1.7.0 base
 and `scripts/linux/openlook/menu-spacing.patch`. Blank inactive menu rows use
 half the OLGX button height, matching desktop separators without lines.
-SDK 1.5.0 packages [OpenLook v0.5.0](https://github.com/retro-vault/open-look/releases/tag/v0.5.0),
-revision `4af207984537f7f895ca06616ef07c1d79236694`. Its development headers,
+SDK 1.7.0 packages OpenLook revision
+`ae905ff0ac711ffa2597107a89a768a58aa39830`, including the public
+`olgx_draw_button_aligned()` extension. Its development headers,
 libraries and `xview`/`olgx` pkg-config files remain under `/usr/openwin`;
 configuration lives in `/etc/openlook`. The pkg-config package versions
 still report `1.0.0`; the image's `org.opencontainers.image.openlook.revision`
@@ -567,7 +571,7 @@ label identifies the upstream revision. Native's existing
 `window_fit_height()` call uses the updated compact menu-panel fitting.
 
 CMake pins this SDK independently of the general `DOCKER_TAG` setting and
-migrates the stock `latest` and `1.4.0` image defaults. Custom
+migrates the stock `latest`, `1.4.0` and local SDK 1/2 image defaults. Custom
 image selections remain supported through `DOCKER_IMAGE_OPENLOOK`, the F5
 image argument and `OPENLOOK_IMAGE` for standalone launches.
 Reconfigure `build/cmake`, rebuild
@@ -1009,17 +1013,19 @@ rows before presentation. Rebuild through `docker-wmaker` after SDK changes.
 
 ### OPEN LOOK SDK control repairs
 
-`native-openlook-sdk:2` applies the menu-spacing, button-caption and
-text-scroll-bounds patches in `scripts/linux/openlook/`. Ordinary OLGX button
-captions are centered within their requested width; menu rows and menu-mark
+`native-openlook-sdk:3` applies the menu-spacing, button-caption and
+text-scroll-bounds patches in `scripts/linux/openlook/`. The button patch
+changes XView command buttons to call `olgx_draw_button_aligned()` with
+`OLGX_ALIGN_CENTER` on both axes, matching Native theme buttons. The legacy
+OLGX renderer is unchanged; menu rows and menu-mark
 buttons retain their alignment. Text scrolling stays within native string and
 font bounds when file-chooser fields narrow. The SDK-only
 `native_openlook_allocation_tests_4` regression shrinks and regrows a field.
 Rebuild through `docker-openlook`, then restart sessions so XView and OLGX
 load together. Controls retain native XView rendering and input.
 
-Existing control trees using `native-openlook-sdk:1` migrate to SDK 2;
-the OPEN LOOK F5 launch uses SDK 2, matching builds and standalone runs.
+Existing control trees using `native-openlook-sdk:1` or `:2` migrate to SDK 3;
+the OPEN LOOK F5 launch uses SDK 3, matching builds and standalone runs.
 
 ## UAT phase
 

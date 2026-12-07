@@ -239,8 +239,14 @@ metrics, accessibility settings, theme version, and interaction conventions.
 It should not be approximated in shared code when the platform already exposes
 the correct operation.
 
-OPEN LOOK button primitives retain XView's intrinsic text-button height and
-left-aligned labels; allocating a taller layout cell does not stretch a native
+OPEN LOOK command buttons and toolbar commands use the SDK's
+`olgx_draw_button_aligned()` with horizontal and vertical centering. The
+SDK adapts ordinary XView Panel buttons to that same renderer; menu rows
+and menu-mark buttons keep their native alignment. Replacing a live command
+caption reapplies its allocated width.
+
+OPEN LOOK button primitives retain XView's intrinsic text-button height;
+allocating a taller layout cell does not stretch a native
 text button. Exclusive choices use OLGX's rectangular choice-item primitive,
 not an oblong command button or a circular radio from another toolkit.
 OPEN LOOK rebuilds its complete off-screen scene for a partial exposure and

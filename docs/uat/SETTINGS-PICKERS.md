@@ -35,10 +35,16 @@ Backends: all.
 
 Steps: on Time choose times by typing, by arrows and with any native popup.
 Enable fifteen-minute steps, then Show seconds, then try times outside
-08:00–18:00.
+08:00–18:00. Also open Settings and Pickers afresh, select Dates, open and
+close the calendar, switch to Time and press Up. Close the window using the
+desktop window menu (olwm **Quit** on OPEN LOOK), then reopen it.
 
 Expected: values snap to the step, seconds appear only when enabled, and
 out-of-range times are reported unavailable without corrupting the field.
+On OPEN LOOK, the two step glyphs have equal size. Pressing or releasing
+either button shows no additional focus arrow and retains the editor caret.
+After the calendar/time sequence, closing removes the entire frame, leaves
+the main window responsive and allows Settings and Pickers to reopen intact.
 
 ### UAT-SET-004 — Pickers inside a form
 
@@ -50,3 +56,4 @@ keyboard only, then Tab onwards.
 Expected: keyboard focus enters the picker's editor, Up/Down change the
 component under the caret, Enter commits, and Tab continues in order. The
 form's feedback line reports the committed date and time.
+The OPEN LOOK step buttons are mouse actions, never separate traversal stops.

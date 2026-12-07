@@ -244,6 +244,39 @@ namespace
     }
 }
 
+void check_openlook_focus_handoff(native::app_wnd &owner) {
+    native::modeless_wnd dialog(owner, "Focus handoff", 40, 40, 520, 250);
+    dialog.create();
+    dialog.show();
+    native::text_edit first("", native::text_edit_mode::single_line,
+                             20, 20, 200, 24);
+    native::check check("Option", 20, 60, 120, 24);
+    native::button button("Apply", 20, 100, 96, 28);
+    native::table_view table;
+    table.set_bounds(native::rect(250, 20, 220, 160));
+    unsigned order = 1;
+    for (native::wnd *control : std::array<native::wnd *, 4>{
+             &first, &check, &button, &table}) {
+        control->set_tab_order(order++);
+        attach(*control, dialog);
+    }
+    for (int i = 0; i < 10; ++i)
+        pump();
+    Panel panel = ol::parent_panel(&first);
+    for (native::wnd *target : std::array<native::wnd *, 2>{&check, &button}) {
+        first.focus();
+        pump();
+        table.focus();
+        pump();
+        target->focus();
+        for (int i = 0; i < 10; ++i)
+            pump();
+        expect(ol::wnd_bindings.object_from_handle(
+                   xv_get(panel, PANEL_CARET_ITEM)) == target,
+               "table-to-panel focus retains the requested check or button");
+    }
+}
+
 void check_openlook_desktop(native::app_wnd &owner) {
     check_initial_focus(owner);
     native::modeless_wnd dialog(owner, "Desktop controls", 40, 40, 520, 250);
@@ -370,27 +403,53 @@ void check_openlook_desktop(native::app_wnd &owner) {
     native::check unordered_check("Tool option", 250, 140, 140, 24);
     for (auto *control : std::array<native::wnd *, 2>{
              &unordered_button, &unordered_check}) {
+        expect(control->get_tab_order() == 0,
+               "buttons and checks start with tab order zero");
         attach(*control, dialog);
         expect(!xv_get(ol::wnd_bindings.handle_from_object(control),
                       PANEL_ACCEPT_KEYSTROKE),
                "unordered buttons and checks remain outside native focus");
     }
     first.focus();
-    const auto check_item = ol::wnd_bindings.handle_from_object(&unordered_check);
-    const auto *check_rect = reinterpret_cast<const Rect *>(
-        xv_get(check_item, PANEL_ITEM_RECT));
-    Event click{};
-    event_set_id(&click, MS_LEFT);
-    event_set_action(&click, ACTION_SELECT);
-    event_set_x(&click, check_rect->r_left + 5);
-    event_set_y(&click, check_rect->r_top + check_rect->r_height / 2);
-    panel_handle_event(check_item, &click);
-    event_set_up(&click);
-    panel_handle_event(check_item, &click);
-    expect(unordered_check.get_checked(), "unordered checks retain mouse activation");
+    for (std::size_t i = 0; i < controls.size(); ++i) {
+        key(panel, XK_Tab);
+        expect(caret() == controls[(i + 1) % controls.size()],
+               "Tab skips zero-order buttons, checks and choices");
+    }
+    for (std::size_t i = 0; i < controls.size(); ++i) {
+        key(panel, XK_Tab, ShiftMask);
+        expect(caret() == controls[controls.size() - i - 1],
+               "Shift+Tab skips zero-order buttons, checks and choices");
+    }
     const auto frame = ol::window_state(&dialog)->frame;
     const auto indicator = xv_get(frame, FRAME_FOCUS_WIN);
-    expect(!xv_get(indicator, XV_SHOW),
-           "mouse activation of an unordered choice leaves no focus arrow");
+    int unordered_activations = 0;
+    unordered_button.on_click.connect([&] {
+        ++unordered_activations;
+        return true;
+    });
+    for (auto *control : std::array<native::wnd *, 2>{
+             &unordered_button, &unordered_check}) {
+        control->focus();
+        expect(caret() == &first,
+               "zero-order buttons and checks reject programmatic focus");
+        const auto item = ol::wnd_bindings.handle_from_object(control);
+        const auto *bounds = reinterpret_cast<const Rect *>(
+            xv_get(item, PANEL_ITEM_RECT));
+        Event click{};
+        event_set_id(&click, MS_LEFT);
+        event_set_action(&click, ACTION_SELECT);
+        event_set_x(&click, bounds->r_left + 5);
+        event_set_y(&click, bounds->r_top + bounds->r_height / 2);
+        panel_handle_event(item, &click);
+        expect(!xv_get(indicator, XV_SHOW),
+               "mouse press on a zero-order control shows no focus arrow");
+        event_set_up(&click);
+        panel_handle_event(item, &click);
+        expect(!xv_get(indicator, XV_SHOW) && caret() == &first,
+               "mouse release leaves no arrow or caret on a zero-order control");
+    }
+    expect(unordered_activations == 1 && unordered_check.get_checked(),
+           "zero-order buttons and checks retain mouse activation");
     dialog.destroy();
 }

@@ -153,8 +153,7 @@ namespace
         Panel panel = static_cast<Panel>(client);
         Panel_item item = static_cast<Panel_item>(xv_get(
             panel, PANEL_CARET_ITEM));
-        auto *control = linux::openlook::wnd_bindings
-                            .object_from_handle(item);
+        auto *control = linux::openlook::panel_item_owner(item);
         Event *input = reinterpret_cast<Event *>(event);
         if (control && !linux::openlook::permit_input(control))
             return NOTIFY_DONE;
@@ -360,6 +359,27 @@ namespace
         return first == std::string::npos ? value.size() : first;
     }
 } // namespace
+
+namespace linux::openlook
+{
+    native::wnd *panel_item_owner(Panel_item item) {
+        if (!item)
+            return nullptr;
+        if (auto *owner = wnd_bindings.object_from_handle(item))
+            return owner;
+        return reinterpret_cast<native::wnd *>(xv_get(
+            item, XV_KEY_DATA, text_edit_event_key()));
+    }
+
+    void bind_panel_text(Panel_item item, native::wnd *owner) {
+        if (!item)
+            return;
+        xv_set(item, XV_KEY_DATA, text_edit_event_key(), owner, nullptr);
+        if (owner)
+            install_event_handler(static_cast<Panel>(xv_get(item, XV_OWNER)),
+                                  item, false, nullptr);
+    }
+}
 
 namespace native
 {

@@ -49,7 +49,7 @@ namespace linux::openlook
         // indicator, or hide it when there is no ordered caret item.
         const auto panel = static_cast<Panel>(xv_get(item, XV_OWNER));
         const auto caret = xv_get(panel, PANEL_CARET_ITEM);
-        const auto *focused = wnd_bindings.object_from_handle(caret);
+        const auto *focused = panel_item_owner(caret);
         const auto frame = xv_get(panel, WIN_FRAME);
         const auto indicator = xv_get(frame, FRAME_FOCUS_WIN);
         if (indicator)
@@ -59,6 +59,17 @@ namespace linux::openlook
     }
 
     void bind_tab_focus(native::wnd &control) {
+        if (auto *combo = dynamic_cast<native::combo_box *>(&control)) {
+            auto *state = combo_box_bindings.object_from_handle(combo);
+            if (state && state->text) {
+                // Editable fields keep the normal text caret even at order
+                // zero. Their menu arrow is never a separate keyboard stop.
+                xv_set(state->choice, PANEL_ACCEPT_KEYSTROKE, FALSE, nullptr);
+                native::detail::assign_peer_state<native::detail::tab_order_binding>(
+                    control, nullptr);
+                return;
+            }
+        }
         auto apply = [&control] {
             const auto item = wnd_bindings.handle_from_object(&control);
             if (!item)

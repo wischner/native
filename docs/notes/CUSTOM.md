@@ -10,6 +10,32 @@ resize flags and width limits are honored.
 
 # Native Versus Custom Control Audit
 
+OPEN LOOK edit-form focus review (2026-12-07): combo and picker classifications
+are unchanged. Editable combos focus their native text item and route keys
+through a private companion-item association. Picker inner editors remain
+zero-order controls and traverse via their enclosing picker; menu arrows and
+time-step buttons add no traversal stops. The actual Vision form is exercised
+with XTest keys and native focus queries.
+
+OPEN LOOK close review (2026-12-07): existing control kinds are unchanged.
+Frames detach the shared XView focus indicator before destroying child
+Panels, and combo items own their attached menus without duplicate cleanup.
+The Settings/calendar/time-step session now closes the whole frame; see the
+[fix report](../uat/runs/2026-12-07-pickers-close.md).
+
+OPEN LOOK time-step review (2026-12-07): the time picker remains **H**. Its
+two internal XView image buttons explicitly disable keyboard acceptance;
+they are mouse actions and cannot add native tab stops or focus arrows.
+The editor keeps its component caret. Native dimensions and mirrored glyph
+pixels are checked across height and seconds-visibility changes.
+
+OPEN LOOK button review (2026-12-07): command buttons retain their **N** kind.
+Local SDK 3 uses published SDK 1.7.0 and routes XView Panel command captions
+through `olgx_draw_button_aligned()` with `OLGX_ALIGN_CENTER` on both axes.
+The Native theme uses the same function for command and toolbar buttons.
+Native sizing, input and state feedback remain owned by XView/OLGX; changing
+a live caption preserves its allocated width. Menu alignment is unchanged.
+
 OPEN LOOK canvas scrollbar review (2026-11-25): `canvas` scrollbars moved
 from library-painted tracks to real XView `SCROLLBAR` objects; the canvas
 stays **H**. Fyodor's document canvas showed the emulated arrow/trough bar
@@ -41,7 +67,9 @@ clearing an active tab stop releases its caret. XView mouse preview can draw
 an arrow without keyboard eligibility, so unordered items restore the real
 caret indicator after native event dispatch. Mouse activation remains native.
 Text editors retain their
-ordinary typing caret. The Panel handler delivers physical keys to its actual
+ordinary typing caret. Explicit panel focus also updates XView's remembered
+primary item, so returning from a table to a checkbox or button does not
+restore an earlier text field (consumer focus audit, 2026-12-06). The Panel handler delivers physical keys to its actual
 caret item. Choice stacks center their native rectangle inside the
 portable bounds, including after item replacement. Toolbar separators draw
 no rule. Menus use inactive blank native rows because XView stores
@@ -1252,9 +1280,9 @@ all but the first pattern. The GEM selector revision `de90fd423a88b7091a0ae3309d
 provides the editable Filter field and multi-pattern matching; SDK 1.5.5
 predates that selector revision.
 
-OPEN LOOK SDK 2 also applies `scripts/linux/openlook/button-caption.patch`: ordinary
-OLGX push-button captions are centered within their requested width, including
-native dialog buttons. Menu rows and menu-mark buttons retain their alignment.
+The earlier OPEN LOOK SDK 2 caption patch centered ordinary OLGX
+push-button captions, including native dialog buttons. SDK 3 replaces that
+offset calculation with the upstream aligned-button API. Menu rows and menu-mark buttons retain their alignment.
 Deploy the matching XView and OLGX libraries together. Native buttons remain
 XView controls (N); this changes the toolkit renderer, not application painting.
 

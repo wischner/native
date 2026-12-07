@@ -458,8 +458,12 @@ namespace native::detail
                                      SERVER_IMAGE_X_BITS,
                                      down,
                                      nullptr);
+        // The editor is the picker's keyboard target. Internal step
+        // buttons must not join XView traversal or acquire its focus arrow.
         state.up = xv_create(panel,
                              PANEL_BUTTON,
+                             PANEL_ACCEPT_KEYSTROKE,
+                             FALSE,
                              PANEL_LABEL_STRING,
                              "",
                              PANEL_CLIENT_DATA,
@@ -469,6 +473,8 @@ namespace native::detail
                              nullptr);
         state.down = xv_create(panel,
                                PANEL_BUTTON,
+                               PANEL_ACCEPT_KEYSTROKE,
+                               FALSE,
                                PANEL_LABEL_STRING,
                                "",
                                PANEL_CLIENT_DATA,

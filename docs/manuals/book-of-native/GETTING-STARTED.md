@@ -130,10 +130,10 @@ cmake -S . -B build/cmake
 cmake --build build/cmake --target docker-openlook
 ```
 
-`docker-openlook` builds `native-openlook-sdk:2` first. It applies menu-spacing,
-button-caption and text-scroll-bounds patches over pinned SDK 1.5.0 /
-OpenLook v0.5.0. Reconfiguration migrates stock `latest`, `1.4.0` and SDK 1
-image defaults; custom selections remain intact. Restart F5 or standalone
+`docker-openlook` builds `native-openlook-sdk:3` first. It applies menu-spacing,
+button-caption and text-scroll-bounds patches over pinned SDK 1.7.0. Command
+buttons use `olgx_draw_button_aligned()` for centered captions. Reconfiguration
+migrates stock `latest`, `1.4.0` and local SDK 1/2 image defaults; custom selections remain intact. Restart F5 or standalone
 sessions after rebuilding to load the matching XView, OLGX and olwm.
 
 Build the Window Maker target backed by WINGs:

@@ -1,6 +1,6 @@
 # Backend open issues
 
-Reviewed against the maintained code and recorded results on 2026-12-04.
+Reviewed against the maintained code and recorded results on 2026-12-07.
 This register tracks unresolved diagnostics, capability limits and acceptance
 gaps. It does not treat an old failure as fixed without later evidence, or an
 old successful suite as certification of the current revision. Dated runs
@@ -15,7 +15,7 @@ belong in the [feature matrix](../manuals/book-of-native/FEATURE-MATRIX.md),
 | File dialogs | Compound-filter fixes build on all targets. Physical chooser input, theme/scaling, multiple-selection and overwrite choices remain unqualified where the audit says NOT RUN. | [File-dialog audit](../uat/runs/2026-11-28-file-dialogs.md) |
 | Motif/CDE controls | Broader native/classic control runs have reported IconGadget/tree graphics-context retention after functional checks pass; bare Xvfb and CDE have different outcomes. | [Table implementation checks](../uat/runs/2026-11-28-implementation.md) and dated matrix runs |
 | OPEN LOOK shutdown | Older split/menu/owned-teardown runs report XView allocations. Native scrollbar-click then teardown needs its own physical retest; synthesized scrollbar requests do not qualify it. | [SDK run](#open-look-sdk-140-validation-2026-11-24) and table UAT |
-| OPEN LOOK window Quit | olwm **Quit** can leave an empty frame on screen with every control removed. It was reported on the collection window and reproduced on Settings and Pickers: click the empty part of the navigator list, then the page. It is deliberately left unfixed for now. Separately, terminating Vision with SIGTERM faults inside XView's process-death teardown of a main-window panel list (`panel_list_destroy`). | [COL-001](../uat/ISSUES.md), [2026-12-04 report](../uat/runs/2026-12-04-reported.md); `native_openlook_settings_quit_tests` (expected failure) reproduces it |
+| OPEN LOOK window Quit | The empty-frame defect has a focus-indicator teardown fix and passes Settings, picker and collection session regressions; user desktop acceptance remains pending. Separately, the earlier SIGTERM fault in XView’s process-death `panel_list_destroy` has not been addressed by this change. | [COL-001](../uat/ISSUES.md), [fix and verification](../uat/runs/2026-12-07-pickers-close.md) |
 | Window Maker shutdown | Broader repaint/classic fixtures have reported Fontconfig/Pango retention. The current focused native file-dialog suite passes with the existing narrow exceptions; that does not requalify every historical allocation path. | [Field review](../manuals/book-of-native/FEATURE-MATRIX.md#open-look-wings-and-cde-field-follow-up-2026-10-23) and file audit |
 | AppKit | The complete remote CTest suite passes, including the date/time picker presentation checks and the three-button alert answered with real clicks (the reported freeze, CHROME-001, is fixed and awaits UAT). The full gallery walkthrough remains a manual UAT task. | [Parity audit](../manuals/book-of-native/FEATURE-MATRIX.md#whole-library-uat-catalogue-and-parity-audit-2026-12-03), [Mac runtime](MACOS-REMOTE-RUNTIME.md) |
 | Windows debugging | Running-target Pause/Stop can hang waiting for GDBserver's remote interrupt. Closing Vision ends the session normally. | [Windows runtime](WINDOWS-VM-RUNTIME.md) |
@@ -80,8 +80,10 @@ below subsequently passes the full native control runtime. The other failures
 are not closed by that focused rerun. Native item teardown also has separate
 table close/reopen evidence in the UAT reports.
 
-The current build, F5 and standalone paths use `native-openlook-sdk:2`, based
-on SDK 1.5.0 / OpenLook v0.5.0 with repository patches. See
+The current build, F5 and standalone paths use `native-openlook-sdk:3`, based
+on SDK 1.7.0 with repository patches and the aligned-button API. See
+[the current caption verification](../manuals/book-of-native/FEATURE-MATRIX.md#open-look-aligned-command-captions-2026-12-07)
+for runtime and allocation-test results, and
 [the dated matrix run](../manuals/book-of-native/FEATURE-MATRIX.md#open-look-sdk-140-upgrade-2026-11-24)
 for the original comparison and sanitizer settings.
 

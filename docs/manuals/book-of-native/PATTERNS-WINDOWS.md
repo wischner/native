@@ -975,7 +975,11 @@ created, visible, enabled control subject to native focus eligibility. The
 protected `focus_native()` hook changes the actual toolkit keyboard target.
 OPEN LOOK buttons, checks, radios, lists and choice-stack controls are eligible
 only with a positive tab order; zero-order toolbar controls and menu buttons
-never acquire the native focus arrow. Text editors retain their ordinary caret.
+never acquire the native focus arrow. Text editors, including editable combo
+fields, retain their ordinary caret. Editable combos focus their text item,
+not their menu arrow. Picker focus redirects to that editor while the inner
+combo keeps tab order zero; traversal uses the enclosing picker's explicit
+order, so there is exactly one stop per picker.
 An optional peer-owned tab-order binding synchronizes eligibility on live
 changes and releases an ineligible native caret. Other backends install no
 such binding and retain their existing programmatic-focus behavior.
@@ -1012,3 +1016,7 @@ Panels and frames. Child cleanup therefore precedes parent-frame cleanup;
 it no longer mixes notifier-safe item destruction with separately posted
 parent destruction. The table lifecycle regression includes native controls,
 both table modes, a real scrollbar click and a WM close before owner repaint.
+Before retiring any children, frame teardown hides XView’s shared focus
+indicator and reparents it to its frame. Otherwise a focused Panel’s native
+destructor can request `FRAME_NEXT_PANE` through an already-destroyed editor,
+stalling closure after controls have disappeared.

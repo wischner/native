@@ -144,7 +144,7 @@ namespace
         const native::rect bounds = owner->get_bounds();
         const int choice_width = std::min<int>(
             bounds.d.w, bounds.d.h + 6);
-        return static_cast<Panel_item>(xv_create(
+        auto item = static_cast<Panel_item>(xv_create(
             panel,
             PANEL_TEXT,
             PANEL_VALUE,
@@ -169,6 +169,9 @@ namespace
             XV_SHOW,
             FALSE,
             nullptr));
+        if (item)
+            linux::openlook::bind_panel_text(item, owner);
+        return item;
     }
 
     Menu create_menu(native::combo_box *owner) {
@@ -255,7 +258,7 @@ namespace
         if (!choice)
             return XV_NULL;
         xv_set(choice, PANEL_ACCEPT_KEYSTROKE,
-               owner->get_tab_order() > 0 ? TRUE : FALSE, nullptr);
+               !editable && owner->get_tab_order() > 0 ? TRUE : FALSE, nullptr);
         if (!editable)
             add_choices(choice, owner->get_items());
         if (!editable && owner->get_selected_index() >= 0)
@@ -295,7 +298,6 @@ namespace native
         const bool visible =
             static_cast<bool>(xv_get(binding->choice, XV_SHOW));
         Panel_item previous = binding->choice;
-        Menu previous_menu = binding->menu;
         try {
             linux::openlook::wnd_bindings.register_pair(
                 replacement, this);
@@ -305,9 +307,9 @@ namespace native
         }
         binding->choice = replacement;
         binding->menu = replacement_menu;
+        linux::openlook::bind_tab_focus(*this);
+        // The Panel item releases its attached menu on destruction.
         xv_destroy_safe(previous);
-        if (previous_menu)
-            xv_destroy_safe(previous_menu);
         if (visible)
             xv_set(binding->choice, XV_SHOW, TRUE, nullptr);
     }
@@ -362,6 +364,7 @@ namespace native
                 throw std::runtime_error(
                     "OpenLook/XView: failed to edit combo box style.");
         } else if (!editable && binding->text) {
+            linux::openlook::bind_panel_text(binding->text, nullptr);
             xv_destroy_safe(binding->text);
             binding->text = XV_NULL;
         }
@@ -386,8 +389,12 @@ namespace native
             self, panel, binding->menu);
         if (!binding->choice || (editable && !binding->text)) {
             if (binding->choice) xv_destroy_safe(binding->choice);
-            if (binding->text) xv_destroy_safe(binding->text);
-            if (binding->menu) xv_destroy_safe(binding->menu);
+            else if (binding->menu) xv_destroy_safe(binding->menu);
+            if (binding->text) {
+                linux::openlook::bind_panel_text(binding->text, nullptr);
+                xv_set(binding->text, PANEL_CLIENT_DATA, nullptr, nullptr);
+                xv_destroy_safe(binding->text);
+            }
             delete binding;
             throw std::runtime_error(
                 "OpenLook/XView: failed to create combo box.");
@@ -414,6 +421,7 @@ namespace native
         linux::openlook::combo_box_bindings.unregister_by_handle(self);
         linux::openlook::wnd_bindings.unregister_by_object(self);
         if (binding) {
+            linux::openlook::bind_panel_text(binding->text, nullptr);
             if (binding->choice)
                 xv_set(binding->choice, XV_SHOW, FALSE, PANEL_CLIENT_DATA, nullptr, nullptr);
             if (binding->text)
@@ -430,11 +438,11 @@ namespace native
             // after replacement controls are painted or the panel is gone.
             const auto choice = binding->choice;
             const auto text = binding->text;
-            const auto menu = binding->menu;
-            app::post([choice, text, menu] {
+            // XView's item destructor releases PANEL_ITEM_MENU. Keeping a
+            // second queued menu destruction would target a dead client.
+            app::post([choice, text] {
                 if (choice) xv_destroy(choice);
                 if (text) xv_destroy(text);
-                if (menu) xv_destroy(menu);
             });
             delete binding;
         }

@@ -8,7 +8,9 @@ keyboard traversal. Prerequisites: `vision` main window unless noted.
 
 Backends: all.
 
-Steps: click the main window's action button several times. Press and hold it,
+Steps: on OPEN LOOK, check that the action button caption is centered
+horizontally and vertically inside its native rounded face, including after
+resizing. Click the main window's action button several times. Press and hold it,
 move off before releasing, and release. Give it keyboard focus with Tab and
 activate it with Space and with Enter.
 
@@ -79,7 +81,11 @@ Expected: focus follows the numbered order 1 to 12 and wraps at both ends;
 the optional field joins at 4 only when enabled. Enter moves to the next field
 by default, Shift+Enter moves back, the Enter-as-Tab OFF field keeps focus,
 and Notes inserts a new line. The unordered field accepts clicks and editing
-but is never reached by Tab. Reset restores every field.
+but is never reached by Tab. City, Date and Time focus their editable text,
+without stopping on a menu arrow or time-step button. From Close, Tab wraps
+to First name; from First name, Shift+Tab wraps to Close. Repeat both full
+circuits to check focus after returning from the multiline and picker fields.
+Reset restores every field.
 
 ### UAT-CTL-007 — Derived theme-painted control
 

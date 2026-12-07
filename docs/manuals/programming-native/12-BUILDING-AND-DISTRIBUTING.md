@@ -125,7 +125,7 @@ outputs are:
 | `docker-x11` | `wischner/gcc-x86_64-linux-x11:latest` | `build/linux-x11/src/vision` |
 | `docker-sdl2` | `wischner/gcc-x86_64-linux-sdl:latest` | `build/linux-sdl2/src/vision` |
 | `docker-openmotif` | `wischner/gcc-x86_64-linux-motif:latest` | `build/linux-openmotif/src/vision` |
-| `docker-openlook` | `native-openlook-sdk:2` | `build/linux-openlook/src/vision` (run through `scripts/linux/toolkit-session-run.sh openlook`) |
+| `docker-openlook` | `native-openlook-sdk:3` | `build/linux-openlook/src/vision` (run through `scripts/linux/toolkit-session-run.sh openlook`) |
 | `docker-wmaker` | `native-wmaker-sdk:1` | `build/linux-wmaker/src/vision` (run through `scripts/linux/toolkit-session-run.sh wmaker`) |
 | `docker-gemix` | `wischner/gcc-x86_64-gemix:latest` | `build/linux-gemix/src/vision` |
 | `docker-gemix-gemd` | `wischner/gcc-x86_64-gemix:latest` | `build/linux-gemix-gemd/src/vision` |
@@ -135,10 +135,12 @@ outputs are:
 The Docker image supplies build dependencies only. It does not make its shared
 libraries appear on an end user's machine.
 
-OPEN LOOK uses local `native-openlook-sdk:2`, built automatically by
-`docker-openlook-sdk` from pinned SDK 1.5.0 / OpenLook v0.5.0 plus menu-spacing,
-button-caption and text-scroll-bounds patches. Use matching XView/OLGX runtime
-libraries and fonts when deploying; rebuilding Native alone does not upgrade
+OPEN LOOK uses local `native-openlook-sdk:3`, built automatically by
+`docker-openlook-sdk` from pinned SDK 1.7.0 plus menu-spacing,
+button-caption and text-scroll-bounds patches. Command captions use the SDK
+`olgx_draw_button_aligned()` API with horizontal and vertical centering.
+Use matching XView/OLGX runtime libraries and fonts when deploying;
+rebuilding Native alone does not upgrade
 an installed toolkit. F5 and standalone Docker sessions use the same
 versioned image. Reconfigure existing control trees to migrate the
 stock image defaults, then rebuild and restart sessions.
@@ -1140,7 +1142,7 @@ manifests or unpack assets into directories.
 
 After automated checks, follow the [UAT phase](../../uat/README.md) on the
 matching desktop. OPEN LOOK builds, F5 and standalone execution use
-`native-openlook-sdk:2`; old stock SDK 1 CMake caches migrate automatically.
+`native-openlook-sdk:3`; old stock SDK 1/2 CMake caches migrate automatically.
 
 ### Configuration without a window toolkit
 

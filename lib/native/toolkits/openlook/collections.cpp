@@ -771,8 +771,7 @@ namespace
         // canvas composition must not consume it before XView inserts it.
         const auto caret = static_cast<Panel_item>(
             xv_get(window, PANEL_CARET_ITEM));
-        auto *editor = caret ? linux::openlook::wnd_bindings
-            .object_from_handle(caret) : nullptr;
+        auto *editor = linux::openlook::panel_item_owner(caret);
         if (physical && editor &&
             native::detail::dispatch_x_tab(*editor, *physical))
             return NOTIFY_DONE;

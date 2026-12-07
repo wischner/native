@@ -25,6 +25,7 @@
 #include <iostream>
 #include <array>
 #include <cstdlib>
+#include <functional>
 extern "C" Notify_value xv_input_pending(Display *, int);
 
 namespace
@@ -76,7 +77,8 @@ namespace
             key(symbol, false);
             pump();
         }
-        void click(Window target, int x, int y) {
+        void click(Window target, int x, int y,
+                   const std::function<void()> &check = {}) {
             XWarpPointer(
                 ol::cached_display, None, target, 0, 0, 0, 0, x, y);
             auto send = reinterpret_cast<button_proc>(
@@ -84,16 +86,21 @@ namespace
             pump();
             send(ol::cached_display, Button1, True, 0);
             pump();
+            if (check)
+                check();
             send(ol::cached_display, Button1, False, 0);
             pump();
+            if (check)
+                check();
         }
-        void click(Panel_item item) {
+        void click(Panel_item item,
+                   const std::function<void()> &check = {}) {
             const auto panel = xv_get(item, XV_OWNER);
             const auto *bounds =
                 reinterpret_cast<Rect *>(xv_get(item, XV_RECT));
             click(xv_get(panel, XV_XID),
                   bounds->r_left + bounds->r_width / 2,
-                  bounds->r_top + bounds->r_height / 2);
+                  bounds->r_top + bounds->r_height / 2, check);
         }
     };
     void attach(wnd &child, wnd &parent) {
@@ -169,6 +176,42 @@ namespace
         XDestroyImage(image);
         capture.save(path);
     }
+    // Check the displayed glyphs, not only their source Server_images.
+    void check_time_arrows(Panel_item up, Panel_item down) {
+        expect(xv_get(up, XV_WIDTH) == xv_get(down, XV_WIDTH) &&
+                   xv_get(up, XV_HEIGHT) == xv_get(down, XV_HEIGHT),
+               "time step buttons have identical native dimensions");
+        const auto mask = [](Panel_item item) {
+            panel_paint(item, PANEL_CLEAR);
+            const Rect bounds = *reinterpret_cast<Rect *>(
+                xv_get(item, XV_RECT));
+            const auto panel = xv_get(item, XV_OWNER);
+            XImage *image = XGetImage(ol::cached_display,
+                xv_get(panel, XV_XID),
+                bounds.r_left + (bounds.r_width - 9) / 2,
+                bounds.r_top + (bounds.r_height - 2) / 2,
+                9, 2, AllPlanes, ZPixmap);
+            expect(image != nullptr, "read rendered time-arrow glyph");
+            std::array<bool, 18> result{};
+            const auto paper = XGetPixel(image, 0, 0);
+            for (int y = 0; y < 2; ++y)
+                for (int x = 0; x < 9; ++x)
+                    result[y * 9 + x] = XGetPixel(image, x, y) != paper;
+            XDestroyImage(image);
+            return result;
+        };
+        const auto upper = mask(up), lower = mask(down);
+        int ink = 0;
+        for (int y = 0; y < 2; ++y) {
+            for (int x = 0; x < 9; ++x) {
+                ink += upper[y * 9 + x];
+                expect(upper[y * 9 + x] == lower[(1 - y) * 9 + x],
+                       "rendered time arrows are equal mirrored glyphs");
+            }
+        }
+        expect(ink == 8, "both time arrows display all eight ink pixels");
+    }
+
     class model final : public table_model
     {
     public:
@@ -379,17 +422,30 @@ void check_openlook_controls(native::app_wnd &owner) {
     }
     expect(hour_up && minute_down,
            "native time field has both step buttons");
+    expect(times.get_tab_order() == 0 &&
+               !xv_get(hour_up, PANEL_ACCEPT_KEYSTROKE) &&
+               !xv_get(minute_down, PANEL_ACCEPT_KEYSTROKE),
+           "default time picker step buttons cannot take keyboard focus");
+    const auto time_indicator = xv_get(
+        ol::window_state(&window)->frame, FRAME_FOCUS_WIN);
+    const auto check_step_focus = [&] {
+        expect(xv_get(time_panel, PANEL_CARET_ITEM) == time_text &&
+                   !xv_get(time_indicator, XV_SHOW),
+               "time step buttons preserve the editor caret without a focus arrow");
+    };
+    xv_set(time_panel, PANEL_CARET_ITEM, time_text, nullptr);
+    xv_set(time_text, WIN_SET_FOCUS, nullptr);
     time_native->caret_position = 0;
     time_native->caret_offset = 0;
     time_native->delete_pending = False;
-    server.click(hour_up);
-    server.click(hour_up);
+    server.click(hour_up, check_step_focus);
+    server.click(hour_up, check_step_focus);
     expect(times.get_time() == time_of_day{14, 45, 0} &&
                time_native->caret_position == 0,
            "repeated hour_up clicks retain and increment the selected "
            "hour");
     time_native->caret_position = 3;
-    server.click(minute_down);
+    server.click(minute_down, check_step_focus);
     expect(times.get_time() == time_of_day{14, 44, 0} &&
                time_native->caret_position == 3,
            ("time minute stepping preserves its native caret: " +
@@ -487,6 +543,17 @@ void check_openlook_controls(native::app_wnd &owner) {
     XDestroyImage(arrow_pixels);
     expect(ink == 8, "OPEN LOOK time button arrow bitmap is visible");
     const auto down = xv_get(up, PANEL_NEXT_ITEM);
+    for (const int height : {24, 25, 28, 32}) {
+        times.set_dimensions(native::size(240, height));
+        for (const bool seconds : {false, true}) {
+            times.set_seconds_visible(seconds);
+            check_time_arrows(up, down);
+            panel_advance_caret(time_panel);
+            check_step_focus();
+        }
+    }
+    times.set_dimensions(native::size(240, 24));
+    times.set_seconds_visible(false);
     const auto *up_bounds =
         reinterpret_cast<Rect *>(xv_get(up, XV_RECT));
     const auto *down_bounds =

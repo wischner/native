@@ -40,6 +40,11 @@ extern "C"
                           int height,
                           void *label,
                           int state);
+    void olgx_draw_button_aligned(graphics_info *information,
+                                  Window drawable,
+                                  int x, int y, int width, int height,
+                                  void *label, int state,
+                                  int valign, int halign);
     void olgx_draw_box(graphics_info *information,
                        Window drawable,
                        int x,
@@ -73,6 +78,7 @@ extern "C"
 namespace
 {
     constexpr int olgx_normal = 0x0000;
+    constexpr int olgx_align_center = 0;
     constexpr int olgx_invoked = 0x0001;
     constexpr int olgx_menu_item = 0x0002;
     constexpr int olgx_erase = 0x0004;
@@ -404,7 +410,7 @@ namespace
                 return emulated_theme::draw_button(
                     bounds, text, element_state);
             }
-            olgx_draw_button(
+            olgx_draw_button_aligned(
                 target.information,
                 target.cache->backbuffer,
                 bounds.p.x,
@@ -412,7 +418,8 @@ namespace
                 bounds.d.w,
                 0,
                 const_cast<char *>(text.c_str()),
-                native_state(element_state));
+                native_state(element_state),
+                olgx_align_center, olgx_align_center);
             return *this;
         }
 
@@ -454,9 +461,10 @@ namespace
             openlook_target target = native_target(bounds);
             if (!target.information)
                 return emulated_theme::draw_menu_title(bounds, text, element_state);
-            olgx_draw_button(target.information, target.cache->backbuffer,
+            olgx_draw_button_aligned(target.information, target.cache->backbuffer,
                 bounds.p.x, bounds.p.y, bounds.d.w, bounds.d.h,
-                const_cast<char *>(text.c_str()), native_state(element_state));
+                const_cast<char *>(text.c_str()), native_state(element_state),
+                olgx_align_center, olgx_align_center);
             return *this;
         }
 

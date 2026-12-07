@@ -9,6 +9,102 @@ A “PASS” in an earlier run is not a claim that every later revision is clean
 track outstanding diagnostics and manual acceptance. Superseded suite counts
 are retained only as evidence, not repeated in the front-door manuals.
 
+## OPEN LOOK edit form traversal (2026-12-07)
+
+CTL-001 reproduced in the actual Vision edit form under XTest: traversal
+focused the City combo's menu arrow instead of its text. Picker inner combos
+also had zero-order focus rejected, and their companion text items lacked
+the shared Panel keyboard handler. Editable combos now focus native text,
+carry a private callback association for caret dispatch and install that
+handler even in picker-only Panels. Inner editors keep order zero and
+traverse through their enclosing picker's explicit stop; no new tab orders
+are assigned to internal arrows or fields.
+
+`native_openlook_form_tests` compiles the actual Vision form and sends keys
+through the X server. Native focus/caret queries verify two complete forward
+and reverse circuits, multiline Notes, City, Date, Time, both-end wrapping,
+skipped zero-order fields, native City typing and a further forward/reverse
+circuit after enabling the optional field. The regression fails before the
+fix and passes after it. Logs: `build/openlook-form-before.log`,
+`build/openlook-form-after.log` and `build/openlook-form-build.log`.
+The final `docker-openlook` build succeeds and the complete Docker/Xvfb
+suite passes 54/54 (`build/openlook-form-tests.log`), including the expanded
+form check and all three window-close sessions. Runtime tests use
+`ASAN_OPTIONS=detect_leaks=0`; dedicated allocation fixtures retain their
+existing sanitizer settings and narrow suppressions. Documentation and UAT
+registry checks pass.
+User desktop acceptance remains pending in UAT-CTL-006 and UAT-SET-004.
+
+## OPEN LOOK Settings and Pickers close (2026-12-07)
+
+COL-001 now has a frame-teardown fix: XView's shared focus indicator is
+detached before child destruction, preventing native pane traversal through
+a retired editor. Combo item teardown also stops destroying its attached
+menu twice. The Settings session is an ordinary regression instead of an
+expected failure; a new picker session follows calendar open/close, Time,
+Up and olwm Quit. All session checks require complete frame removal, an
+intact owner, clean final exit and no stale XView resource warnings.
+
+`docker-openlook` builds successfully. The full Docker/Xvfb suite passes
+53/53 with runtime `ASAN_OPTIONS=detect_leaks=0`; allocation fixtures retain
+their existing sanitizer settings and narrow suppressions. Captures confirm
+calendar toggling and a time increment from 09:30 to 10:30. Logs are
+`build/openlook-settings-close-build.log` and
+`build/openlook-settings-close-tests.log`. See the
+[reproduction and fix report](../../uat/runs/2026-12-07-pickers-close.md)
+for artifacts and remaining manual acceptance. No user desktop pass is
+claimed, and historical SIGTERM and unsuppressed exit leaks remain separate.
+
+## OPEN LOOK aligned command captions (2026-12-07)
+
+The current local `native-openlook-sdk:3` uses published SDK 1.7.0, digest
+`sha256:4498bd2e180ba8425570266dbda9dc0740aafdc3ee0867c181bf01739d9da845`,
+and OpenLook revision `ae905ff0ac711ffa2597107a89a768a58aa39830`.
+XView command buttons and Native's theme command/toolbar buttons call
+`olgx_draw_button_aligned()` with horizontal and vertical centering. The SDK
+retains menu-spacing and narrow text-field fixes. Buttons remain **N**;
+their native height and input behavior are unchanged. Live caption replacement
+preserves the allocated width. The runtime fixture checks actual caption
+pixels after width and text changes. Interactive UAT-CTL-001 remains a separate
+desktop acceptance check.
+
+Verification: `docker-openlook` builds Native, Vision, `native_rc` and the
+tests in GCC Debug with ASan/UBSan. The centered-caption runtime regression
+passes with its existing narrow allocation suppressions. Under Docker/Xvfb,
+44/52 CTests pass with default environment settings; eight other fixtures
+pass their behavior checks but report exit-time toolkit/library allocations.
+Those eight pass on rerun with the documented runtime setting
+`ASAN_OPTIONS=detect_leaks=0`. All five dedicated allocation fixtures retain
+their CTest settings and pass. Thus all 52 cases have passing results under
+at that stage’s test policy, including the then-expected-failure Settings
+Quit fixture. The later close fix is recorded above; the unsuppressed exit
+leaks remain outside that fix.
+Logs: `build/openlook-aligned-build.log`, `build/openlook-aligned-tests.log`
+and `build/openlook-aligned-tests-rerun.log`. Documentation link and UAT
+registry checks pass.
+
+Tab-order follow-up (2026-12-07): the desktop regression explicitly verifies
+that buttons/checks start at zero, reject programmatic focus, show no focus
+arrow during either mouse press or release, remain clickable, and are skipped
+by both Tab and Shift+Tab alongside unordered choices. The existing live
+positive-to-zero test also releases the native caret. The desktop, focus-handoff
+and portable window API fixtures pass (3/3) with the documented runtime
+sanitizer setting. No production focus behavior needed changing.
+
+Time-picker follow-up (2026-12-07, SET-001): the two internal step buttons
+are raw XView items, separate from the ordinary button binding checked above.
+They now explicitly disable `PANEL_ACCEPT_KEYSTROKE`, keeping focus on the
+editor and excluding native traversal stops. Real XTest press/release checks
+verify no focus arrow while repeated hour/minute stepping retains the caret.
+Native pixel checks verify equal button dimensions and eight-pixel mirrored
+glyphs at heights 24, 25, 28 and 32, with seconds both hidden and shown.
+`docker-openlook` builds successfully; the control runtime and desktop
+fixtures pass (2/2) with their documented sanitizer settings. The runtime
+fixture retains its narrow allocation suppressions. The reported unequal
+glyph size was not reproduced in these captures; visual acceptance remains
+pending in SET-001. Build log: `build/openlook-picker-build.log`; captures:
+`build/openlook-picker-before.png` and `build/openlook-picker-after.png`.
+
 ## GEM and OPEN LOOK SDK refresh (2026-12-05)
 
 Clean GCC Debug builds of Native, Vision, `native_rc` and all test executables
@@ -16,7 +112,7 @@ pass with developer warnings and ASan/UBSan enabled. Both GEM transports use
 published SDK 1.7.0, GEM revision
 `432364e8f9ddf6760290dbedd8478447f58745a8`, image digest
 `sha256:b3e00d3bab34676e6cf5a753e5e29bb950dbea00d054d6619b6f2f207f12c032`.
-The local `native-openlook-sdk:2` now builds on SDK 1.5.0, image digest
+At this run, local `native-openlook-sdk:2` built on SDK 1.5.0, image digest
 `sha256:e89ab94b70ea33ecaae5442a13cc2e75d14296c09675cbb8a6349fbae7a6ee77`.
 Its OpenLook v0.5.0 revision is unchanged; Native retains the menu-spacing,
 button-caption and text-scroll-bounds patches.
@@ -27,8 +123,8 @@ button-caption and text-scroll-bounds patches.
 | GEM via gemd | 40/41 on the first run; the viewer session passes separately after replacing the incorrectly supplied SDL dummy driver with X11 |
 | OPEN LOOK | 51/51 CTests pass under Xvfb, including the olwm/Xephyr session fixtures |
 
-The OPEN LOOK Settings Quit fixture remains an expected failure for the open
-COL-001 defect. Runtime suites use `ASAN_OPTIONS=detect_leaks=0`; allocation
+At this run, the OPEN LOOK Settings Quit fixture was an expected failure for
+COL-001; the December 7 close follow-up supersedes that status. Runtime suites use `ASAN_OPTIONS=detect_leaks=0`; allocation
 fixtures retain their own CTest sanitizer settings. The builds use
 `scripts/cmake/docker-build.cmake` with `--clean-first`, preserving the normal
 per-backend locking. Logs remain under `build/` as `gem-clean-rebuild.log`,
@@ -49,12 +145,13 @@ Two user findings are recorded in the
   `native_mac_runtime_tests` opens the alert from a native button action and
   answers Yes, No and Cancel with real posted clicks. Before the fix the check
   failed on `mike`; after it, the check passed 3/3.
-- **OPEN LOOK window Quit (COL-001), open, reproduced.** A sweep of all eleven
+- **OPEN LOOK window Quit (COL-001), reproduced and open at this run.** A sweep of all eleven
   Window-menu windows in the olwm/Xephyr session, with and without GDB,
   reproduced it only on Settings and Pickers. After a click in the navigator
   list's empty area and then on the page, olwm Quit leaves the empty frame.
-  It is left unfixed by request. `native_openlook_settings_quit_tests`
-  reproduces it and is registered as an expected failure.
+  It was left unfixed by request at this run. `native_openlook_settings_quit_tests`
+  was registered as an expected failure; the December 7 follow-up fixes it
+  and makes the test an ordinary passing regression.
   `native_openlook_session_tests` quits Vision's collection window through
   olwm's menu. `native_owned_close_runtime_tests` closes an owned window
   holding the same controls on every backend. Both fail with a clear
@@ -383,6 +480,11 @@ through text fields, checkboxes and buttons. Native button/choice/list focus
 eligibility follows positive tab order, including live changes; zero-order
 toolbar controls and menu buttons do not acquire focus arrows. Applications can disable
 Enter-as-Tab on fields and handle Enter as a default command.
+The table-to-panel focus handoff retains the explicitly selected checkbox or
+button when XView restores panel focus, rather than jumping to its previous
+primary text field. `native_openlook_focus_handoff_tests` covers both targets; the Package
+Sources consumer checks full forward and reverse traversal under Xvfb/olwm
+(2026-12-06).
 
 `native_openlook_desktop_tests`, `native_tab_order_tests`,
 `native_menu_runtime_tests` and `native_ruler_toolbar_tests` pass in SDK 1.4.0
@@ -1231,7 +1333,7 @@ broader runs. No unspecified “other WIP ports” are part of the supported mat
 | X11/Athena | `docker-x11` | Xvfb and monochrome Xephyr/TWM; [native checks](#gtk4-and-x11-control-review-2026-10-22) |
 | SDL2 | `docker-sdl2` | SDL desktop and applicable dummy-driver checks; [control review](#sdl2-control-review-2026-10-22) |
 | Motif/CDE | `docker-openmotif` | Xvfb and nested CDE; native assertions and sanitizer outcomes are recorded separately |
-| OPEN LOOK | `docker-openlook` | SDK 2 / Xephyr / olwm; latest native file-dialog and full control-runtime checks pass |
+| OPEN LOOK | `docker-openlook` | SDK 3 / Xephyr / olwm; [aligned-caption SDK refresh](#open-look-aligned-command-captions-2026-12-07) |
 | Window Maker | `docker-wmaker` | SDK 1 / Xephyr / Window Maker; latest focused native file-dialog checks pass |
 | GEM direct | `docker-gemix` | Published SDK / Rasta, native input and framebuffer checks |
 | GEM via gemd | `docker-gemix-gemd` | Matching libgem/gemd / Rasta, separate transport checks |
@@ -2416,9 +2518,9 @@ all but the first pattern. The GEM selector revision `de90fd423a88b7091a0ae3309d
 provides the editable Filter field and multi-pattern matching; SDK 1.5.5
 predates that selector revision.
 
-OPEN LOOK SDK 2 also applies `scripts/linux/openlook/button-caption.patch`: ordinary
-OLGX push-button captions are centered within their requested width, including
-native dialog buttons. Menu rows and menu-mark buttons retain their alignment.
+The earlier OPEN LOOK SDK 2 caption patch centered ordinary OLGX
+push-button captions, including native dialog buttons. SDK 3 replaces that
+offset calculation with the upstream aligned-button API. Menu rows and menu-mark buttons retain their alignment.
 Deploy the matching XView and OLGX libraries together. Native buttons remain
 XView controls (N); this changes the toolkit renderer, not application painting.
 

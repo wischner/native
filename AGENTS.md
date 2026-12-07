@@ -174,7 +174,7 @@ These targets use the following Docker images:
 - GEMix: `wischner/gcc-x86_64-gemix:latest`
 - SDL2: `wischner/gcc-x86_64-linux-sdl`
 - OpenMotif: `wischner/gcc-x86_64-linux-motif`
-- OPEN LOOK: `native-openlook-sdk:2`
+- OPEN LOOK: `native-openlook-sdk:3`
 - Window Maker: `native-wmaker-sdk:1`
 - Windows MinGW-w64/WinUI: `native-windows-winui-sdk:24.04` (built locally by `docker-win-sdk`)
 - Haiku cross toolchain: `wischner/gcc-x86_64-haiku`
@@ -285,23 +285,24 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 
 ### OPEN LOOK backend
 
-- `scripts/linux/openlook/button-caption.patch` centers ordinary native OLGX
-  button captions while retaining menu-row alignment. Deploy matching XView
-  and OLGX libraries together through the SDK target.
+- `scripts/linux/openlook/button-caption.patch` routes ordinary XView buttons
+  through `olgx_draw_button_aligned()` with `OLGX_ALIGN_CENTER` on both axes.
+  Native theme buttons use the same API; menu rows retain their alignment.
+  Deploy matching XView and OLGX libraries together through the SDK target.
 
 - The SDK applies `scripts/linux/openlook/text-scroll-bounds.patch` to bound
   native scrolling in narrow text fields, including file choosers.
 
 - Build with `docker-openlook`. F5 and standalone execution use the
-  `native-openlook-sdk:2` image and its `openlook-xephyr`
+  `native-openlook-sdk:3` image and its `openlook-xephyr`
   helper, which supplies Xephyr and olwm. No Tribblix VM is required.
 - `docker-openlook` depends on `docker-openlook-sdk`, which builds the pinned
-  SDK 1.5.0 base plus `scripts/linux/openlook/menu-spacing.patch`. Blank inactive
-  popup items occupy half an OLGX button, matching olwm. SDK 1.5.0 contains
-  OpenLook v0.5.0, revision
-  `4af207984537f7f895ca06616ef07c1d79236694`. Keep builds, F5 and standalone
-  launches on this SDK. CMake migrates the stock `latest`, `1.4.0` and local SDK `:1` defaults while
-  preserving custom image selections. Rebuild consumers and restart sessions
+  SDK 1.7.0 base plus `scripts/linux/openlook/menu-spacing.patch`. Blank inactive
+  popup items occupy half an OLGX button, matching olwm. SDK 1.7.0 contains
+  OpenLook revision `ae905ff0ac711ffa2597107a89a768a58aa39830`. Keep builds,
+  F5 and standalone launches on this SDK. CMake migrates the stock `latest`,
+  `1.4.0` and local SDK `:1`/`:2` defaults while preserving custom image
+  selections. Rebuild consumers and restart sessions
   after upgrading so XView and olwm come from the same image.
 - Keep GDB/MI stdout clean and use `scripts/linux/docker-debug.sh` for F5,
   or `scripts/linux/toolkit-session-run.sh openlook` for standalone runs.
@@ -468,7 +469,8 @@ Do not collapse multiple platform or toolkit builds into the same CMake build di
 | [UAT issues](docs/uat/ISSUES.md) | Original defects mapped to scenarios, implementation and acceptance status. |
 | [Implementation checks](docs/uat/runs/2026-11-28-implementation.md) | Build/runtime evidence, assisted OPEN LOOK observations and remaining manual UAT scope. |
 | [Initial report](docs/uat/runs/2026-11-28-reported.md) | Preserved user findings, including Elementary OS as the clarified AWESOME profile. |
-| [Collection close and message box report](docs/uat/runs/2026-12-04-reported.md) | User findings: OPEN LOOK collection Quit (open, guarded by session tests) and the macOS three-button freeze (fixed). Includes the reproduction record. |
+| [Collection close and message box report](docs/uat/runs/2026-12-04-reported.md) | Original OPEN LOOK collection/Settings Quit and macOS three-button freeze reports, with links to later fixes. |
+| [Picker close fix](docs/uat/runs/2026-12-07-pickers-close.md) | OPEN LOOK calendar/time-step/close reproduction, focus-indicator and combo-menu lifetime fixes, session regression evidence and pending manual acceptance. |
 | [UAT runner](scripts/uat/run.py) | Registry validation and fresh NOT RUN checklists in `build/uat/`. |
 
 Refresh affected scenarios and issue entries with UI behavior changes. Add

@@ -139,7 +139,8 @@ toolbars, Settings and date/time pickers, and Edit form and tab order. In
 each one click around: empty areas, lists and navigators, then the content.
 Close it from the desktop's own window controls: olwm window menu **Quit** on
 OPEN LOOK, the title-bar close button elsewhere, the closer on GEM. Repeat the
-pass once under the F5 debugger.
+pass once under the F5 debugger. For Settings and Pickers, also select Dates,
+open and close its calendar, switch to Time, press Up, then close the window.
 
 Expected: every window disappears completely at once. No empty frame or
 title bar remains, and nothing remains that is cleared but not removed. Vision

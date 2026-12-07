@@ -169,10 +169,16 @@ namespace native
         if (auto *state = collection_state(this); state && state->paint_window) {
             xv_set(state->paint_window, WIN_SET_FOCUS, nullptr);
         } else if (Panel_item item = control_item(this)) {
+            if (auto *combo = combo_state(this); combo && combo->text)
+                item = combo->text;
             if (!xv_get(item, PANEL_ACCEPT_KEYSTROKE))
                 return;
             Panel panel = static_cast<Panel>(xv_get(item, XV_OWNER));
-            xv_set(panel, PANEL_CARET_ITEM, item, nullptr);
+            // KBD_USE restores the panel's remembered primary item when
+            // entering from a canvas. Keep that target aligned with an
+            // explicit traversal to a button or checkbox as well.
+            xv_set(panel, PANEL_PRIMARY_FOCUS_ITEM, item,
+                   PANEL_CARET_ITEM, item, nullptr);
             xv_set(panel, WIN_SET_FOCUS, nullptr);
         }
     }
